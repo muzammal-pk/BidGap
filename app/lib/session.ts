@@ -24,6 +24,8 @@ export async function readSession() {
 
   return {
     userId: data.session.user.id,
+    name: data.session.user.name?.trim() || null,
+    email: data.session.user.email?.trim() || null,
     accessToken: data.session.access_token,
     client: createClient(url, key, {
       webTokenProvider: () => data.session!.access_token,

@@ -30,6 +30,18 @@
   --bidgap-status-added: #059669;
   --bidgap-status-changed: #d97706;
   --bidgap-status-removed: #e11d48;
+  --bidgap-brand: #1e3a8a;
+  --bidgap-brand-strong: #172554;
+  --bidgap-navy: #0f2744;
+  --bidgap-on-navy: #f8fafc;
+  --bidgap-navy-muted: #cbd5e1;
+  --bidgap-success: #047857;
+  --bidgap-success-bg: #ecfdf5;
+  --bidgap-warning-fg: #9a3412;
+  --bidgap-warning-bg: #fff7ed;
+  --bidgap-danger-fg: #991b1b;
+  --bidgap-danger-bg: #fef2f2;
+  --bidgap-canvas: #f4f7fb;
 }
 
 @theme inline {
@@ -64,6 +76,18 @@
   --color-status-added: var(--bidgap-status-added);
   --color-status-changed: var(--bidgap-status-changed);
   --color-status-removed: var(--bidgap-status-removed);
+  --color-brand: var(--bidgap-brand);
+  --color-brand-strong: var(--bidgap-brand-strong);
+  --color-navy: var(--bidgap-navy);
+  --color-on-navy: var(--bidgap-on-navy);
+  --color-navy-muted: var(--bidgap-navy-muted);
+  --color-success: var(--bidgap-success);
+  --color-success-bg: var(--bidgap-success-bg);
+  --color-warning-fg: var(--bidgap-warning-fg);
+  --color-warning-bg: var(--bidgap-warning-bg);
+  --color-danger-fg: var(--bidgap-danger-fg);
+  --color-danger-bg: var(--bidgap-danger-bg);
+  --color-canvas: var(--bidgap-canvas);
 }
 
 html,

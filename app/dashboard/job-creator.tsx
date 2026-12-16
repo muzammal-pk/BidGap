@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { field, press, studioCard } from "@/app/components/ui";
+import { Alert, buttonClass, cardClass, inputClass } from "@/app/components/design";
 import { createJob, createRevision } from "@/app/actions/jobs";
 
 const SAMPLES = [
@@ -39,10 +39,10 @@ export function JobCreator({
   }
 
   return (
-    <section className={`${studioCard} flex flex-col gap-4 p-4`}>
+    <section id="new-job" className={`${cardClass("flex scroll-mt-24 flex-col gap-4 p-4 sm:p-5")}`}>
       <div>
-        <h2 className="text-sm font-semibold">New job</h2>
-        <p className="text-[13px] text-muted-foreground">Project details, then scope, then a review. This creates the original estimate only.</p>
+        <h2 className="text-base font-semibold">New job</h2>
+        <p className="text-sm leading-6 text-muted-foreground">Project details, then scope, then a review. This creates the original estimate only.</p>
       </div>
       <ol className="flex gap-3 text-[12px] font-semibold text-slate-500">
         <li className={step === 1 ? "text-blue-700" : ""}>1. Details</li>
@@ -75,7 +75,7 @@ export function JobCreator({
               />
             ))}
           </fieldset>
-          <button type="button" className={`${press} inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary`} onClick={() => setStep(2)}>
+          <button type="button" className={buttonClass()} onClick={() => setStep(2)}>
             Continue to scope
           </button>
         </div>
@@ -87,7 +87,7 @@ export function JobCreator({
               <button
                 key={sample.label}
                 type="button"
-                className={`${press} inline-flex min-h-11 items-center rounded-full border border-border bg-background px-3 text-[13px] font-medium`}
+                className={buttonClass("secondary")}
                 onClick={() =>
                   setLines((current) => [
                     ...current.filter((line) => line.description.trim()),
@@ -103,16 +103,16 @@ export function JobCreator({
             <div key={index} className="grid gap-2 rounded-md border border-border p-3">
               <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`line-${index}`}>
                 Scope line {index + 1}
-                <input id={`line-${index}`} value={line.description} onChange={(event) => updateLine(index, { description: event.target.value })} className={`${field} font-normal`} />
+                <input id={`line-${index}`} value={line.description} onChange={(event) => updateLine(index, { description: event.target.value })} className={inputClass("font-normal")} />
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`qty-${index}`}>
                   Quantity
-                  <input id={`qty-${index}`} type="number" min="0.01" step="any" value={line.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} className={`${field} font-normal tabular-nums`} />
+                  <input id={`qty-${index}`} type="number" min="0.01" step="any" value={line.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} className={inputClass("font-normal tabular-nums")} />
                 </label>
                 <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`unit-${index}`}>
                   Unit
-                  <select id={`unit-${index}`} value={line.unit} onChange={(event) => updateLine(index, { unit: event.target.value })} className={`${field} font-normal`}>
+                  <select id={`unit-${index}`} value={line.unit} onChange={(event) => updateLine(index, { unit: event.target.value })} className={inputClass("font-normal")}>
                     <option value="sqft">sqft</option>
                     <option value="lnft">lnft</option>
                     <option value="each">each</option>
@@ -123,24 +123,24 @@ export function JobCreator({
                 <div className="grid grid-cols-2 gap-2">
                   <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`cost-${index}`}>
                     Your cost, optional
-                    <input id={`cost-${index}`} inputMode="decimal" value={line.cost} onChange={(event) => updateLine(index, { cost: event.target.value })} placeholder="0.85" className={`${field} font-normal tabular-nums`} />
+                    <input id={`cost-${index}`} inputMode="decimal" value={line.cost} onChange={(event) => updateLine(index, { cost: event.target.value })} placeholder="0.85" className={inputClass("font-normal tabular-nums")} />
                   </label>
                   <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`sell-${index}`}>
                     Client price, optional
-                    <input id={`sell-${index}`} inputMode="decimal" value={line.sell} onChange={(event) => updateLine(index, { sell: event.target.value })} placeholder="1.70" className={`${field} font-normal tabular-nums`} />
+                    <input id={`sell-${index}`} inputMode="decimal" value={line.sell} onChange={(event) => updateLine(index, { sell: event.target.value })} placeholder="1.70" className={inputClass("font-normal tabular-nums")} />
                   </label>
                 </div>
               ) : null}
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${press} inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold`} onClick={() => setLines((current) => [...current, { description: "", quantity: "100", unit: "sqft", cost: "", sell: "" }])}>
+            <button type="button" className={buttonClass("secondary")} onClick={() => setLines((current) => [...current, { description: "", quantity: "100", unit: "sqft", cost: "", sell: "" }])}>
               Add another line
             </button>
-            <button type="button" className={`${press} inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold`} onClick={() => setStep(1)}>
+            <button type="button" className={buttonClass("secondary")} onClick={() => setStep(1)}>
               Back
             </button>
-            <button type="button" className={`${press} inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary`} onClick={() => setStep(3)}>
+            <button type="button" className={buttonClass()} onClick={() => setStep(3)}>
               Review estimate
             </button>
           </div>
@@ -170,7 +170,7 @@ export function JobCreator({
             A line stays unpriced until a rate matches it or you enter both prices. Nothing is guessed. No second revision is created.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${press} inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold`} onClick={() => setStep(2)}>
+            <button type="button" className={buttonClass("secondary")} onClick={() => setStep(2)}>
               Back
             </button>
             <Submit idle="Create original estimate" busy="Creating estimate…" />
@@ -186,7 +186,7 @@ export function JobCreator({
         ) : (
           <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor="bidId">
             Latest revision
-            <select id="bidId" name="bidId" className={`${field} font-normal`}>
+            <select id="bidId" name="bidId" className={inputClass("font-normal")}>
               {tips.map((tip) => (
                 <option key={tip.id} value={tip.id}>
                   {tip.label}
@@ -225,7 +225,7 @@ function Field({ id, label, value, onChange }: { id: string; label: string; valu
   return (
     <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={id}>
       {label}
-      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} className={`${field} font-normal`} />
+      <input id={id} value={value} onChange={(event) => onChange(event.target.value)} className={inputClass("font-normal")} />
     </label>
   );
 }
@@ -233,12 +233,13 @@ function Field({ id, label, value, onChange }: { id: string; label: string; valu
 function Submit({ idle, busy, disabled = false }: { idle: string; busy: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || disabled} className={`${press} inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary`}>
+    <button type="submit" disabled={pending || disabled} className={buttonClass()}>
       {pending ? busy : idle}
     </button>
   );
 }
 
 function Status({ message, tone }: { message?: string; tone?: "status" | "error" }) {
-  return <p className={`min-h-5 text-[13px] ${tone === "error" ? "font-medium text-destructive" : ""}`}>{message ?? ""}</p>;
+  if (!message) return <p className="min-h-5" aria-live="polite" />;
+  return <Alert tone={tone === "error" ? "error" : "success"} title={message} />;
 }
