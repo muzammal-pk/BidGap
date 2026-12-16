@@ -1,0 +1,33 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { adminClient } from "@/app/lib/admin";
+import type { DemoActionState } from "@/app/actions/demo";
+
+export async function approveQuote(
+  _previous: DemoActionState,
+  formData: FormData,
+): Promise<DemoActionState> {
+  const slug = String(formData.get("slug") ?? "").trim();
+  const approver = String(formData.get("approver") ?? "").replace(/\s+/g, " ").trim();
+  if (slug.length < 1 || slug.length > 80) {
+    return { tone: "error", message: "This quote link has no share code." };
+  }
+  if (approver.length < 2 || approver.length > 80) {
+    return { tone: "error", message: "Enter the name to show on the approval, 2 to 80 characters." };
+  }
+
+  const admin = adminClient();
+  const result = await admin.rpc("approve_shared_bid", { target_slug: slug, approver });
+  if (result.error) {
+    return { tone: "error", message: "This revision could not be approved from that link." };
+  }
+
+  const bid = await admin.from("bids").select("id,is_demo").eq("share_slug", slug).maybeSingle();
+  revalidatePath(`/quote/${slug}`);
+  revalidatePath("/dashboard");
+  if (bid.data?.is_demo) revalidatePath("/");
+  else if (bid.data?.id) revalidatePath(`/b/${bid.data.id}`);
+
+  return { tone: "status", message: `Approved by ${approver}.` };
+}

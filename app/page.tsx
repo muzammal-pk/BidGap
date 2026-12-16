@@ -1,0 +1,26 @@
+import { AppShell } from "@/app/components/app-shell";
+import { pageFrame, studioCard } from "@/app/components/ui";
+import { Workspace } from "@/app/components/workspace";
+import { loadOakStreet } from "@/app/lib/oak-street";
+import { readSession } from "@/app/lib/session";
+
+export default async function HomePage() {
+  const [result, session] = await Promise.all([loadOakStreet(), readSession()]);
+
+  return (
+    <>
+      {result.ok ? (
+        <Workspace data={result.data} mode="demo" signedIn={session !== null} />
+      ) : (
+        <AppShell active="workspace" signedIn={session !== null}>
+          <main className={pageFrame}>
+            <section className={`${studioCard} p-4`}>
+              <h1 className="text-lg font-semibold">Oak Street is not loaded</h1>
+              <p className="mt-2 max-w-2xl text-sm">{result.message}</p>
+            </section>
+          </main>
+        </AppShell>
+      )}
+    </>
+  );
+}

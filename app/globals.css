@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+:root {
+  --bidgap-primary: #2563eb;
+  --bidgap-on-primary: #ffffff;
+  --bidgap-accent: #ea580c;
+  --bidgap-on-accent: #000000;
+  --bidgap-background: #f1f5f9;
+  --bidgap-foreground: #1e293b;
+  --bidgap-card: #ffffff;
+  --bidgap-card-foreground: #1e293b;
+  --bidgap-muted: #e9eff8;
+  --bidgap-muted-foreground: #475569;
+  --bidgap-border: #e2e8f0;
+  --bidgap-destructive: #dc2626;
+  --bidgap-on-destructive: #ffffff;
+  --bidgap-ring: #2563eb;
+  --bidgap-badge-added-bg: #ecfdf3;
+  --bidgap-badge-added-fg: #166534;
+  --bidgap-badge-changed-bg: #fff7ed;
+  --bidgap-badge-changed-fg: #9a3412;
+  --bidgap-badge-unchanged-bg: #f1f5f9;
+  --bidgap-badge-unchanged-fg: #334155;
+  --bidgap-badge-removed-bg: #fef2f2;
+  --bidgap-badge-removed-fg: #991b1b;
+  --bidgap-nav: #0f172a;
+  --bidgap-on-nav: #f8fafc;
+  --bidgap-nav-muted: #cbd5e1;
+  --bidgap-nav-danger: #fecaca;
+  --bidgap-status-added: #059669;
+  --bidgap-status-changed: #d97706;
+  --bidgap-status-removed: #e11d48;
+}
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-primary: var(--bidgap-primary);
+  --color-on-primary: var(--bidgap-on-primary);
+  --color-accent: var(--bidgap-accent);
+  --color-on-accent: var(--bidgap-on-accent);
+  --color-background: var(--bidgap-background);
+  --color-foreground: var(--bidgap-foreground);
+  --color-card: var(--bidgap-card);
+  --color-card-foreground: var(--bidgap-card-foreground);
+  --color-muted: var(--bidgap-muted);
+  --color-muted-foreground: var(--bidgap-muted-foreground);
+  --color-border: var(--bidgap-border);
+  --color-destructive: var(--bidgap-destructive);
+  --color-on-destructive: var(--bidgap-on-destructive);
+  --color-ring: var(--bidgap-ring);
+  --color-badge-added-bg: var(--bidgap-badge-added-bg);
+  --color-badge-added-fg: var(--bidgap-badge-added-fg);
+  --color-badge-changed-bg: var(--bidgap-badge-changed-bg);
+  --color-badge-changed-fg: var(--bidgap-badge-changed-fg);
+  --color-badge-unchanged-bg: var(--bidgap-badge-unchanged-bg);
+  --color-badge-unchanged-fg: var(--bidgap-badge-unchanged-fg);
+  --color-badge-removed-bg: var(--bidgap-badge-removed-bg);
+  --color-badge-removed-fg: var(--bidgap-badge-removed-fg);
+  --color-nav: var(--bidgap-nav);
+  --color-on-nav: var(--bidgap-on-nav);
+  --color-nav-muted: var(--bidgap-nav-muted);
+  --color-nav-danger: var(--bidgap-nav-danger);
+  --color-status-added: var(--bidgap-status-added);
+  --color-status-changed: var(--bidgap-status-changed);
+  --color-status-removed: var(--bidgap-status-removed);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+main :focus-visible {
+  scroll-margin-top: 22rem;
+}
+
+@media (min-width: 1024px) {
+  main :focus-visible {
+    scroll-margin-top: 12rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
