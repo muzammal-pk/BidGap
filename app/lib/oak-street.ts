@@ -52,6 +52,7 @@ export type OakStreet = {
   lines1: LineRow[];
   lines2: LineRow[];
   rateItems: RateItem[];
+  estimateOnly?: boolean;
 };
 
 type LoadResult = { ok: true; data: OakStreet } | { ok: false; message: string };

@@ -8,12 +8,14 @@ export function KpiStrip({
   previousSell,
   previousCost,
   hideInternal = false,
+  estimateOnly = false,
 }: {
   sell: number | null;
   cost: number | null;
   previousSell: number | null;
   previousCost: number | null;
   hideInternal?: boolean;
+  estimateOnly?: boolean;
 }) {
   const figures = jobFigures(sell, cost, previousSell, previousCost);
 
@@ -23,7 +25,7 @@ export function KpiStrip({
         <h2 className="text-sm font-medium text-slate-500">Client Quote Total</h2>
         <p className="mt-3 text-3xl font-semibold text-slate-900 tabular-nums">{figures.priced ? formatCents(sell) : "—"}</p>
         <p className="mt-2 text-sm text-slate-500 tabular-nums">
-          {figures.sellDelta === null ? "Not priced yet" : `${signedCents(figures.sellDelta)} vs revision 1`}
+          {estimateOnly ? (figures.priced ? "Original estimate" : "Needs a rate before this estimate is complete") : figures.sellDelta === null ? "Not priced yet" : `${signedCents(figures.sellDelta)} vs revision 1`}
         </p>
       </article>
       {hideInternal ? (

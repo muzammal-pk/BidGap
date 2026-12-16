@@ -15,7 +15,9 @@ export function ApproveForm({ slug }: { slug: string }) {
         <label htmlFor="approver" className="text-sm font-semibold">
           GC acknowledge / approve revision
         </label>
-        <p className="text-[13px] text-muted-foreground">Your name is stored on this share link only.</p>
+        <p className="text-[13px] text-muted-foreground">
+          This records a name on the share link. It does not verify identity or create a signed approval.
+        </p>
       </div>
       <input
         id="approver"

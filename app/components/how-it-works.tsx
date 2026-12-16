@@ -8,10 +8,12 @@ export function HowItWorks({
   status,
   lines1,
   lines2,
+  estimateOnly = false,
 }: {
   status: string;
   lines1: LineRow[];
   lines2: LineRow[];
+  estimateOnly?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   if (!open) return null;
@@ -19,6 +21,7 @@ export function HowItWorks({
   const priced = status === "priced";
   const incoming = status === "incoming";
   const changes = countChanges(lines1, lines2);
+  const openLines = lines2.filter((line) => line.line_sell_cents === null || line.line_cost_cents === null).length;
 
   return (
     <section aria-label="How it works" className="border-b border-slate-200 bg-slate-50 px-6 py-3">
@@ -27,15 +30,15 @@ export function HowItWorks({
           <Step
             done
             icon={<Check className="size-3.5" aria-hidden="true" />}
-            label="1. Review Scope Diff"
-            detail={`${changes} ${changes === 1 ? "change" : "changes"} detected in Rev 2`}
+            label={estimateOnly ? "1. Project details" : "1. Review Scope Diff"}
+            detail={estimateOnly ? "Original estimate" : `${changes} ${changes === 1 ? "change" : "changes"} detected in Rev 2`}
           />
           <Step
             done={priced}
             active={incoming || !priced}
             icon={priced ? <Check className="size-3.5" aria-hidden="true" /> : <Circle className="size-3.5" aria-hidden="true" />}
-            label="2. Price the Gap"
-            detail={priced ? "Priced" : "Ready when you are"}
+            label={estimateOnly ? "2. Scope lines" : "2. Price the Gap"}
+            detail={estimateOnly ? `${lines2.length - openLines} ready · ${openLines} need a rate` : priced ? "Priced" : "Ready when you are"}
           />
           <Step
             active={priced}

@@ -6,12 +6,12 @@ export type WritableBid = {
   id: string;
   is_demo: boolean;
   owner_id: string | null;
-  previous_bid_id: string;
+  previous_bid_id: string | null;
   share_slug: string | null;
   rate_card_id: string;
 };
 
-export async function writableRevision(bidId: string): Promise<WritableBid | null> {
+export async function writableBid(bidId: string): Promise<WritableBid | null> {
   const admin = adminClient();
   const result = await admin
     .from("bids")
@@ -26,7 +26,7 @@ export async function writableRevision(bidId: string): Promise<WritableBid | nul
     share_slug: string | null;
     rate_card_id: string;
   } | null;
-  if (!bid?.previous_bid_id) return null;
+  if (!bid) return null;
   const revision: WritableBid = {
     id: bid.id,
     is_demo: bid.is_demo,
@@ -40,4 +40,10 @@ export async function writableRevision(bidId: string): Promise<WritableBid | nul
   const session = await readSession();
   if (!session || session.userId !== revision.owner_id) return null;
   return revision;
+}
+
+export async function writableRevision(bidId: string): Promise<WritableBid | null> {
+  const bid = await writableBid(bidId);
+  if (!bid?.previous_bid_id) return null;
+  return bid;
 }

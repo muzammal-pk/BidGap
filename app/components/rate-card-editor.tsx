@@ -18,7 +18,7 @@ export function RateCardEditor({ bidId, items, embedded = false }: { bidId: stri
       <div className={embedded ? "pb-3" : "flex flex-col gap-1 px-4 py-3"}>
         {embedded ? null : <h2 className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Rate card studio</h2>}
         <p className="text-sm font-semibold text-slate-800">
-          Your private rates. BidGap uses these to calculate client prices automatically.
+          Your private rates. Saving a rate does not change a price already on a quote.
         </p>
       </div>
       <div className={embedded ? "overflow-x-hidden" : "overflow-x-hidden border-t border-border px-3 py-3"}>

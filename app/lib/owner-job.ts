@@ -28,7 +28,28 @@ export async function loadOwnerJob(bidId: string): Promise<
     return { ok: false, message: "This saved bid is not on your account." };
   }
   if (!revision2.previous_bid_id) {
-    return { ok: false, message: "This bid has no sent revision to compare." };
+    const [linesResult, ratesResult] = await Promise.all([
+      session.client.from("bid_lines").select(LINE_COLUMNS).eq("bid_id", revision2.id).order("sort_order", { ascending: true }),
+      session.client
+        .from("rate_card_items")
+        .select(RATE_COLUMNS)
+        .eq("rate_card_id", revision2.rate_card_id)
+        .order("task_name", { ascending: true }),
+    ]);
+    if (linesResult.error) return { ok: false, message: `The scope lines did not load (${linesResult.error.code}).` };
+    if (ratesResult.error) return { ok: false, message: `The rate card did not load (${ratesResult.error.code}).` };
+    const lines = (linesResult.data ?? []) as LineRow[];
+    return {
+      ok: true,
+      data: {
+        revision1: revision2,
+        revision2,
+        lines1: [],
+        lines2: lines,
+        rateItems: (ratesResult.data ?? []) as RateItem[],
+        estimateOnly: true,
+      },
+    };
   }
 
   const [previousResult, linesResult, ratesResult] = await Promise.all([

@@ -2,7 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveRateCard } from "@/app/actions/account";
 import { runDemo, type DemoActionState } from "@/app/actions/demo";
@@ -34,17 +34,20 @@ export function DemoToolbar({
         </form>
       ) : null}
       {quoteHref ? (
-        <Link
-          id="gc-link"
-          href={quoteHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-describedby="gc-link-hint"
-          className={ghost}
-        >
-          Open GC Link
-          <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-        </Link>
+        <>
+          <Link
+            id="gc-link"
+            href={quoteHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-describedby="gc-link-hint"
+            className={ghost}
+          >
+            Open GC Link
+            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+          </Link>
+          <CopyLink href={quoteHref} />
+        </>
       ) : null}
       {showDemoActions ? (
         signedIn ? (
@@ -95,6 +98,24 @@ function SaveButton() {
       className={ghost}
     >
       {pending ? "Saving…" : "Save"}
+    </button>
+  );
+}
+
+function CopyLink({ href }: { href: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={ghost}
+      onClick={() => {
+        const url = new URL(href, window.location.origin).toString();
+        void navigator.clipboard.writeText(url).then(() => {
+          setCopied(true);
+        });
+      }}
+    >
+      {copied ? "Copied" : "Copy link"}
     </button>
   );
 }

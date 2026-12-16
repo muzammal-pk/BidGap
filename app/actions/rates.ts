@@ -43,7 +43,7 @@ export async function saveRateItem(
   }
 
   revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
-  return { tone: "status", message: `Saved “${task}”. Price the gap to use the new rate.` };
+  return { tone: "status", message: `Saved “${task}”. Quoted lines keep their prices until you reprice them.` };
 }
 
 export async function addPrimerExample(

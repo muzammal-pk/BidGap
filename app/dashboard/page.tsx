@@ -44,6 +44,9 @@ export default async function DashboardPage() {
     );
   }
 
+  const cards = await session.client.from("rate_cards").select("id").limit(1);
+  const hasRateCard = (cards.data ?? []).length > 0;
+
   const result = await session.client
     .from("bids")
     .select("id,project_name,client_name,revision,status,sell_total_cents,cost_total_cents,previous_bid_id,share_slug,approval_status")
@@ -85,7 +88,7 @@ export default async function DashboardPage() {
           <section className="flex flex-col gap-3 lg:col-span-8">
             <h2 className="text-sm font-semibold">Saved jobs</h2>
             {tips.length === 0 ? (
-              <p className={`${studioCard} p-4 text-sm`}>No saved jobs yet. Clone the Oak Street demo, or create one beside this list.</p>
+              <p className={`${studioCard} p-4 text-sm`}>No saved jobs yet. Create an estimate beside this list. You can start without a finished rate card.</p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {tips.map((bid) => (
@@ -95,7 +98,10 @@ export default async function DashboardPage() {
             )}
           </section>
           <div className="lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
-            <JobCreator tips={tips.map((bid) => ({ id: bid.id, label: `${bid.project_name} · revision ${bid.revision}` }))} />
+            <JobCreator
+              hasRateCard={hasRateCard}
+              tips={tips.map((bid) => ({ id: bid.id, label: `${bid.project_name} · revision ${bid.revision}` }))}
+            />
           </div>
         </div>
       </main>
@@ -147,14 +153,14 @@ function JobCard({ bid }: { bid: JobRow }) {
       ? ((bid.sell_total_cents - bid.cost_total_cents) / bid.sell_total_cents) * 100
       : null;
   const badge = statusBadge(bid);
-  const workspace = bid.previous_bid_id ? `/b/${bid.id}` : null;
+  const workspace = `/b/${bid.id}`;
 
   return (
     <li className={`${studioCard} p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold">
-            {bid.project_name} · revision {bid.revision}
+            {bid.project_name} · {bid.previous_bid_id ? `revision ${bid.revision}` : "original estimate"}
           </p>
           <p className="text-[13px] text-muted-foreground">{bid.client_name}</p>
         </div>

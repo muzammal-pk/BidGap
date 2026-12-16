@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { adminClient } from "@/app/lib/admin";
-import { writableRevision } from "@/app/lib/bid-access";
+import { priceUnmatched } from "@/app/actions/pricing";
+import { writableBid } from "@/app/lib/bid-access";
 import { formatCents } from "@/app/lib/money";
 import { REV2_ID } from "@/app/lib/oak-street";
 
@@ -36,10 +37,11 @@ async function demoBid() {
 }
 
 async function priceGap(bidId: string): Promise<DemoActionState> {
-  const bid = await writableRevision(bidId);
+  const bid = await writableBid(bidId);
   if (!bid) {
     return { tone: "error", message: "This revision cannot be priced from this screen." };
   }
+  if (!bid.previous_bid_id) return priceUnmatched(bid);
 
   const admin = adminClient();
   const result = await admin.rpc("price_gap", { target_bid_id: bid.id });
@@ -66,7 +68,10 @@ async function priceGap(bidId: string): Promise<DemoActionState> {
   if (bid.share_slug) revalidatePath(`/quote/${bid.share_slug}`);
   return {
     tone: "status",
-    message: `Priced ${row.added_count} new lines. Client total ${formatCents(row.sell_total_cents)}.`,
+    message:
+      row.added_count === 0
+        ? `Quoted prices stayed in place. Client total ${formatCents(row.sell_total_cents)}.`
+        : `Priced ${row.added_count} new lines. Client total ${formatCents(row.sell_total_cents)}.`,
   };
 }
 
@@ -89,7 +94,7 @@ export async function addScopeLine(
     return { tone: "error", message: "Choose sqft, lnft, or each." };
   }
 
-  const bid = await writableRevision(String(formData.get("bidId") ?? REV2_ID));
+  const bid = await writableBid(String(formData.get("bidId") ?? REV2_ID));
   if (!bid) {
     return { tone: "error", message: "This revision cannot take a new line." };
   }
@@ -113,12 +118,17 @@ export async function addScopeLine(
     description,
     quantity,
     unit_label: unit,
-    change_kind: "added",
+    change_kind: bid.previous_bid_id ? "added" : "original",
     sort_order: ((latest.data?.sort_order as number | undefined) ?? 0) + 1,
   });
   if (inserted.error) {
     return { tone: "error", message: "The new line could not be added." };
   }
+
+  await admin
+    .from("bids")
+    .update({ status: "incoming", sell_total_cents: null, cost_total_cents: null })
+    .eq("id", bid.id);
 
   revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
   return {

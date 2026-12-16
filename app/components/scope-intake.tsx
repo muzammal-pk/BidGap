@@ -8,13 +8,15 @@ export function ScopeIntake({ bidId }: { bidId: string }) {
 
   return (
     <div>
-      <p className="text-sm text-slate-600">Add one line, or paste the GC&apos;s email. Then price the gap.</p>
+      <p className="text-sm text-slate-600">
+        Add a line by hand, or edit a line in the pricing list. The paste box only understands the Oak Street sample note.
+      </p>
       <div role="tablist" aria-label="How to update the scope" className="mt-3 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
         <Tab selected={mode === "line"} onClick={() => setMode("line")}>
           Quick Add Line
         </Tab>
         <Tab selected={mode === "paste"} onClick={() => setMode("paste")}>
-          Paste GC Email/Text
+          Oak Street sample note
         </Tab>
       </div>
       <div className="mt-3">
