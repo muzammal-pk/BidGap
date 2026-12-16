@@ -11,7 +11,7 @@ export function ScopeIntake({ bidId }: { bidId: string }) {
       <p className="text-sm text-slate-600">
         Add a line by hand, or edit a line in the pricing list. The paste box only understands the Oak Street sample note.
       </p>
-      <div role="tablist" aria-label="How to update the scope" className="mt-3 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+      <div role="tablist" aria-label="How to update the scope" className="mt-3 inline-flex flex-wrap rounded-lg border border-border bg-muted p-1">
         <Tab selected={mode === "line"} onClick={() => setMode("line")}>
           Quick Add Line
         </Tab>
@@ -33,7 +33,7 @@ function Tab({ selected, onClick, children }: { selected: boolean; onClick: () =
       role="tab"
       aria-selected={selected}
       onClick={onClick}
-      className={`inline-flex h-9 items-center rounded-md px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
     >
       {children}
     </button>

@@ -25,12 +25,14 @@ export function ContractorShell({
   name,
   email,
   nav,
+  dense = false,
   children,
 }: {
   signedIn: boolean;
   name: string | null;
   email: string | null;
   nav: ContractorNavItem[];
+  dense?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -56,6 +58,7 @@ export function ContractorShell({
   const primary = signedIn
     ? { href: "/dashboard#new-job", label: "Create New Job" }
     : { href: "/sign-in?next=dashboard", label: "Sign in" };
+  const overview = pathname === "/dashboard";
 
   return (
     <div className="min-h-dvh bg-canvas text-base text-foreground">
@@ -65,12 +68,12 @@ export function ContractorShell({
       >
         Skip to content
       </a>
-      <div className="md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <div className="md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="sticky top-0 z-30 hidden h-dvh flex-col bg-navy text-on-navy md:flex">
           <SidebarBody nav={nav} pathname={pathname} hash={hash} email={email} signedIn={signedIn} onHash={setHash} />
         </aside>
         <div className="min-w-0">
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6">
+          <header className={`sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6 ${overview ? "md:hidden" : ""}`}>
             <button
               type="button"
               className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
@@ -85,14 +88,18 @@ export function ContractorShell({
               <LogoMark className="size-7" />
               <span>BidGap</span>
             </Link>
-            <p className="hidden min-w-0 truncate text-sm text-muted-foreground md:block">
-              {signedIn ? (name ? name : "Your painting jobs") : "Sign in to see your jobs"}
-            </p>
-            <Link href={primary.href} className={`${buttonClass()} ml-auto`} onClick={() => setOpen(false)}>
-              {primary.label}
-            </Link>
+            {overview ? null : (
+              <p className="hidden min-w-0 truncate text-sm text-muted-foreground md:block">
+                {signedIn ? accountLabel(name, email) : "Sign in to see your jobs"}
+              </p>
+            )}
+            {overview ? null : (
+              <Link href={primary.href} className={`${buttonClass()} ml-auto`} onClick={() => setOpen(false)}>
+                {primary.label}
+              </Link>
+            )}
           </header>
-          <main id="content" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <main id="content" className={`mx-auto w-full ${overview ? "max-w-[76rem] px-4 py-8 sm:px-8 lg:px-10 lg:py-12" : `max-w-7xl px-4 sm:px-6 lg:px-8 ${dense ? "py-4" : "py-6"}`}`}>
             {children}
           </main>
         </div>
@@ -139,7 +146,7 @@ function SidebarBody({
 }) {
   return (
     <>
-      <div className="flex h-16 items-center justify-between gap-2 px-4">
+      <div className="flex h-16 items-center justify-between gap-2 px-5">
         <Link
           href={signedIn ? "/dashboard" : "/"}
           className="inline-flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -159,8 +166,8 @@ function SidebarBody({
           </button>
         ) : null}
       </div>
-      <nav aria-label="Primary" className="flex flex-1 flex-col gap-1 px-3 py-2">
-        <p className="px-3 pb-1 text-xs font-medium text-navy-muted">Your work</p>
+      <nav aria-label="Primary" className="flex flex-1 flex-col gap-1.5 px-3 py-4">
+        <p className="px-3 pb-2 text-xs font-medium tracking-wide text-navy-muted">Your work</p>
         {nav.map((item) => {
           const Icon = icons[item.id];
           const current = isCurrent(item, pathname, hash);
@@ -174,8 +181,8 @@ function SidebarBody({
                 onHash(mark >= 0 ? item.href.slice(mark) : "");
                 onNavigate?.();
               }}
-              className={`inline-flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                current ? "bg-white/15 text-white" : "text-navy-muted hover:bg-white/10 hover:text-white"
+              className={`inline-flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                current ? "bg-white/15 font-semibold text-white" : "font-medium text-navy-muted hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon aria-hidden="true" className="size-5 shrink-0" />
@@ -184,7 +191,7 @@ function SidebarBody({
           );
         })}
       </nav>
-      <div className="border-t border-white/10 px-4 py-4">
+      <div className="border-t border-white/10 px-5 py-5">
         {email ? <p className="truncate text-xs text-navy-muted">{email}</p> : null}
         <Link
           href="/"
@@ -198,9 +205,18 @@ function SidebarBody({
   );
 }
 
+function accountLabel(name: string | null, email: string | null) {
+  const trimmed = name?.trim() ?? "";
+  if (trimmed && !/^(admin|user|authenticated|account|test)$/i.test(trimmed)) return trimmed;
+  return email ?? "Your account";
+}
+
 function isCurrent(item: ContractorNavItem, pathname: string, hash: string) {
   if (item.id === "overview") return pathname === "/dashboard" && (hash === "" || hash === "#");
   if (item.id === "jobs") return pathname === "/dashboard" && hash === "#jobs";
   if (item.id === "estimates") return pathname === "/dashboard" && hash === "#new-job";
+  if (item.href.startsWith("#")) return hash === item.href;
+  const mark = item.href.indexOf("#");
+  if (mark >= 0) return pathname === item.href.slice(0, mark) && hash === item.href.slice(mark);
   return pathname === item.href;
 }

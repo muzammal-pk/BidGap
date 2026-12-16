@@ -29,5 +29,8 @@ export async function approveQuote(
   if (bid.data?.is_demo) revalidatePath("/");
   else if (bid.data?.id) revalidatePath(`/b/${bid.data.id}`);
 
-  return { tone: "status", message: `Approved by ${approver}.` };
+  return {
+    tone: "status",
+    message: `Recorded ${approver} on this quotation. This name is not a verified signature.`,
+  };
 }

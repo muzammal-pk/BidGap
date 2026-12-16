@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
+import { cardClass } from "@/app/components/design";
 import { formatCents, signedCents } from "@/app/lib/money";
-import { studioCard } from "@/app/components/ui";
 
 export function KpiStrip({
   sell,
@@ -20,50 +20,44 @@ export function KpiStrip({
   const figures = jobFigures(sell, cost, previousSell, previousCost);
 
   return (
-    <section aria-label="Job totals" className="grid grid-cols-1 gap-5 md:grid-cols-3">
-      <article className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-sm font-medium text-slate-500">Client Quote Total</h2>
-        <p className="mt-3 text-3xl font-semibold text-slate-900 tabular-nums">{figures.priced ? formatCents(sell) : "—"}</p>
-        <p className="mt-2 text-sm text-slate-500 tabular-nums">
-          {estimateOnly ? (figures.priced ? "Original estimate" : "Needs a rate before this estimate is complete") : figures.sellDelta === null ? "Not priced yet" : `${signedCents(figures.sellDelta)} vs revision 1`}
+    <section aria-label="Job totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <article className={cardClass("border-brand/30 bg-brand/[0.04] px-4 py-4")}>
+        <h2 className="text-sm font-medium text-brand">Client quotation</h2>
+        <span className="mt-2 inline-flex rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Client sees this</span>
+        <p className="mt-2 text-3xl font-semibold tracking-tight text-brand tabular-nums [text-decoration:none]">{figures.priced ? formatCents(sell) : "—"}</p>
+        <p className="mt-2 text-sm leading-5 text-muted-foreground tabular-nums">
+          {estimateOnly
+            ? figures.priced
+              ? "Original estimate. This is the amount the client can see."
+              : "Needs a price before this estimate is complete."
+            : figures.sellDelta === null
+              ? "Not priced yet."
+              : `${signedCents(figures.sellDelta)} compared with the previous revision.`}
         </p>
       </article>
       {hideInternal ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 md:col-span-2">
-          This is the client view. Your costs and profit stay hidden.
+        <p className={`${cardClass("px-4 py-4 text-sm leading-6 text-muted-foreground")} sm:col-span-2 xl:col-span-3`}>
+          This is the client view. Your cost and profit stay on your account.
         </p>
       ) : (
         <>
-          <article className="rounded-xl border border-slate-200 bg-white p-6">
-            <h2 className="text-sm font-medium text-slate-500">Your Private Cost</h2>
-            <p className="mt-3 text-3xl font-semibold text-slate-900 tabular-nums">{figures.priced ? formatCents(cost) : "—"}</p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-slate-500">
-              <button
-                type="button"
-                className="group relative inline-flex items-center gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                aria-describedby="cost-lock-tip"
-              >
-                <Lock aria-hidden="true" className="size-3.5" />
-                Hidden from GC
-                <span
-                  id="cost-lock-tip"
-                  role="tooltip"
-                  className="absolute top-full left-0 z-20 mt-2 hidden w-64 rounded-md bg-slate-900 px-3 py-2 text-left text-xs font-medium text-white group-hover:block group-focus:block"
-                >
-                  Your internal labor & material costs are blocked at the database level and never sent to the client link.
-                </span>
-              </button>
-            </p>
+          <article className={cardClass("px-4 py-4")}>
+            <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+              <Lock aria-hidden="true" className="size-3.5" />
+              Private cost
+            </h2>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground tabular-nums [text-decoration:none]">{figures.priced ? formatCents(cost) : "—"}</p>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">Only on this screen. Not on the client link.</p>
           </article>
-          <article className="rounded-xl border border-slate-200 bg-white p-6">
-            <h2 className="text-sm font-medium text-slate-500">Net Job Profit</h2>
-            <p className="mt-3 text-3xl font-semibold text-slate-900 tabular-nums">
-              {figures.profit === null ? "—" : formatCents(figures.profit)}
-              {figures.margin === null ? null : (
-                <span className="ml-2 text-lg font-semibold text-emerald-600">· {figures.margin.toFixed(1)}%</span>
-              )}
-            </p>
-            <p className="mt-2 text-sm text-slate-500">After your private cost</p>
+          <article className={cardClass("px-4 py-4")}>
+            <h2 className="text-sm font-medium text-muted-foreground">Estimated profit</h2>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-success tabular-nums [text-decoration:none]">{figures.profit === null ? "—" : formatCents(figures.profit)}</p>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">Private. Client price minus your cost.</p>
+          </article>
+          <article className={cardClass("px-4 py-4")}>
+            <h2 className="text-sm font-medium text-muted-foreground">Profit margin</h2>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-success tabular-nums [text-decoration:none]">{figures.margin === null ? "—" : `${figures.margin.toFixed(1)}%`}</p>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">Private. Not shown to the client.</p>
           </article>
         </>
       )}
@@ -151,7 +145,7 @@ export function MarginBreakdown({
   if (embedded) return <div aria-label="Margin breakdown">{body}</div>;
 
   return (
-    <section aria-label="Margin breakdown" className={`${studioCard} p-4`}>
+    <section aria-label="Margin breakdown" className={cardClass("p-4")}>
       {body}
     </section>
   );

@@ -1,8 +1,8 @@
 export default function QuoteLoading() {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 py-6">
-      <p className="text-sm text-muted-foreground">Loading the client quote…</p>
-      <div className="mt-4 h-64 rounded-lg border border-border bg-card" aria-hidden="true" />
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+      <p className="text-sm text-muted-foreground">Loading the quotation…</p>
+      <div className="mt-4 h-80 rounded-xl border border-border bg-card" aria-hidden="true" />
     </main>
   );
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/app/components/app-shell";
-import { pageFrame, studioCard } from "@/app/components/ui";
+import { redirect } from "next/navigation";
+import { buttonClass, cardClass } from "@/app/components/design";
+import { ContractorShell, type ContractorNavItem } from "@/app/components/contractor-shell";
 import { Workspace } from "@/app/components/workspace";
 import { loadOwnerJob } from "@/app/lib/owner-job";
 import { readSession } from "@/app/lib/session";
@@ -15,24 +16,38 @@ export default async function OwnerBidPage({ params }: { params: Promise<{ bidId
   const { bidId } = await params;
   const [result, session] = await Promise.all([loadOwnerJob(bidId), readSession()]);
 
+  if (!result.ok && result.signedOut) redirect("/sign-in?next=dashboard");
+
   if (!result.ok) {
-    return (
-      <AppShell active="workspace" signedIn={session !== null}>
-      <main className={pageFrame}>
-        <section className={`${studioCard} p-4`}>
-        <h1 className="text-lg font-semibold">This bid is not on your account</h1>
-        <p className="mt-3 max-w-2xl text-sm">{result.message}</p>
-        <Link
-          href={result.signedOut ? "/sign-in" : "/"}
-          className="mt-6 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          {result.signedOut ? "Sign in" : "Back to the demo"}
+    const notice = (
+      <section className={cardClass("max-w-xl p-5")}>
+        <h1 className="text-xl font-semibold">This job is not on your account</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{result.message}</p>
+        <Link href="/dashboard" className={`${buttonClass()} mt-4`}>
+          Back to Jobs
         </Link>
-        </section>
-      </main>
-      </AppShell>
+      </section>
+    );
+    if (!session) return <main className="mx-auto max-w-7xl px-4 py-8">{notice}</main>;
+    return (
+      <ContractorShell signedIn name={session.name} email={session.email} nav={JOB_NAV}>
+        {notice}
+      </ContractorShell>
     );
   }
 
-  return <Workspace data={result.data} mode="owner" signedIn={session !== null} />;
+  return (
+    <Workspace
+      data={result.data}
+      mode="owner"
+      account={session ? { name: session.name, email: session.email } : null}
+    />
+  );
 }
+
+const JOB_NAV: ContractorNavItem[] = [
+  { id: "overview", href: "/dashboard", label: "Overview" },
+  { id: "jobs", href: "/dashboard#jobs", label: "My Jobs" },
+  { id: "estimates", href: "/dashboard#new-job", label: "Estimates" },
+  { id: "rates", href: "/dashboard/rates", label: "Rate Card" },
+];

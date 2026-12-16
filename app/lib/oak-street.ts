@@ -18,6 +18,8 @@ export type BidRow = {
   share_slug: string | null;
   rate_card_id: string;
   previous_bid_id: string | null;
+  approval_status?: string | null;
+  created_at?: string | null;
 };
 
 export type RateItem = {
@@ -28,7 +30,7 @@ export type RateItem = {
   unit_sell_cents: number;
 };
 
-export type MatchMethod = "carry" | "fts" | "trgm";
+export type MatchMethod = "carry" | "fts" | "trgm" | "manual";
 
 export type LineRow = {
   id: string;
@@ -58,7 +60,7 @@ export type OakStreet = {
 type LoadResult = { ok: true; data: OakStreet } | { ok: false; message: string };
 
 export const BID_COLUMNS =
-  "id,project_name,client_name,revision,status,sell_total_cents,cost_total_cents,is_demo,share_slug,rate_card_id,previous_bid_id";
+  "id,project_name,client_name,revision,status,sell_total_cents,cost_total_cents,is_demo,share_slug,rate_card_id,previous_bid_id,approval_status,created_at";
 export const RATE_COLUMNS = "id,task_name,unit_label,unit_cost_cents,unit_sell_cents";
 const DEMO_CARD_ID = "11111111-1111-4111-8111-111111111111";
 export const LINE_COLUMNS =

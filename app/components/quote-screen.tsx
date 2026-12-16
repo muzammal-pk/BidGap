@@ -1,118 +1,116 @@
 import Link from "next/link";
 import { ApproveForm } from "@/app/components/approve-form";
+import { Badge } from "@/app/components/design";
 import { LogoMark } from "@/app/components/logo-mark";
 import { ProofPanel } from "@/app/components/proof-panel";
-import { studioCard } from "@/app/components/ui";
 import { formatCents } from "@/app/lib/money";
 import type { QuoteBid, QuoteLine, QuoteLoad } from "@/app/lib/quote";
 
 export function QuoteScreen({ result }: { result: QuoteLoad }) {
-  const title =
-    result.kind === "ok" ? `${result.bid.project_name} — Client change order` : "Client change order";
   const slug = "slug" in result ? result.slug : null;
 
   return (
-    <>
+    <div className="min-h-dvh bg-canvas text-base text-foreground">
       <a
         href="#quote"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
-        Skip to client quote
+        Skip to quotation
       </a>
-      <header className="sticky top-0 z-10 h-16 border-b border-slate-200 bg-white px-6 print:hidden">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <LogoMark />
-            <p className="text-base font-bold text-slate-900">BidGap</p>
-            <h1 className="truncate text-sm font-medium text-slate-500">{title}</h1>
+      <header className="sticky top-0 z-10 border-b border-border bg-card print:hidden">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <LogoMark className="size-7" />
+            <p className="text-base font-semibold">BidGap</p>
           </div>
-          <Link
-            href="/"
-            className="inline-flex h-9 shrink-0 items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
+          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Painter workspace
           </Link>
         </div>
       </header>
-      <main id="quote" className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        {result.kind === "empty" ? <EmptyQuote /> : null}
-        {result.kind === "unavailable" ? <Notice title="The quote is unavailable" body={result.message} /> : null}
-        {result.kind === "missing" ? (
-          <Notice
-            title="No quote uses this link"
-            body="Northline Builders does not have a client quote at this address. Ask the painter for the share link."
-          />
+      <main id="quote" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+        {result.kind === "empty" ? (
+          <Notice title="This quotation link has no share code" body="The address needs the share code you were sent, such as oak-street-rev-2." />
         ) : null}
-        {result.kind === "failed" ? <Notice title="The quote did not load" body={result.message} /> : null}
+        {result.kind === "unavailable" ? <Notice title="The quotation is unavailable" body={result.message} /> : null}
+        {result.kind === "missing" ? (
+          <Notice title="No quotation uses this link" body="Ask the painter for the share link. This address does not have a quotation." />
+        ) : null}
+        {result.kind === "failed" ? <Notice title="The quotation did not load" body={result.message} /> : null}
         {result.kind === "ok" ? <QuoteDocument bid={result.bid} slug={result.slug} /> : null}
         {slug ? (
-          <div className="print:hidden lg:sticky lg:top-24 lg:self-start">
+          <div className="print:hidden">
+            <p className="mb-2 text-sm text-muted-foreground">Technical check. This is not part of the quotation.</p>
             <ProofPanel slug={slug} />
           </div>
         ) : null}
       </main>
-    </>
-  );
-}
-
-function EmptyQuote() {
-  return (
-    <Notice
-      title="This quote link has no share code"
-      body="The address needs the share code Northline Builders was sent, such as oak-street-rev-2."
-    />
+    </div>
   );
 }
 
 function Notice({ title, body }: { title: string; body: string }) {
   return (
-    <section className={`${studioCard} p-6 lg:col-span-2`}>
-      <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">{title}</h2>
-      <p className="mt-2 max-w-2xl text-sm">{body}</p>
+    <section className="rounded-xl border border-border bg-card px-5 py-6 sm:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{body}</p>
     </section>
   );
 }
 
 function QuoteDocument({ bid, slug }: { bid: QuoteBid; slug: string }) {
   const priced = bid.sell_total_cents !== null;
-  const approved = bid.approval_status === "approved" && bid.approver_name;
+  const revised = bid.revision > 1;
+  const acknowledged = bid.approval_status === "approved" && bid.approver_name;
+  const mark = quoteMark(bid);
+
   return (
-    <section aria-labelledby="quote-lines" className={`${studioCard} p-6 print:shadow-none`}>
-      <div className="flex flex-col gap-6">
-        <div className="flex items-start justify-between gap-6">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Client change-order proposal</p>
-            <p className="mt-2 text-sm text-slate-600">
-              Prepared for {bid.client_name}. Revision {bid.revision}.
-            </p>
-          </div>
-          <p className="text-right text-3xl font-semibold text-slate-900 tabular-nums">
-            {priced ? formatCents(bid.sell_total_cents) : "Not priced"}
-          </p>
-        </div>
-        {approved ? (
-          <p className="w-fit rounded-md border-2 border-dashed border-status-added px-4 py-2 text-sm font-semibold tracking-wide text-badge-added-fg uppercase">
-            Approved by {bid.approver_name}.
-          </p>
-        ) : (
-          <ApproveForm slug={slug} />
-        )}
-        <h2 id="quote-lines" className="text-sm font-semibold">
-          Scope lines
+    <article className="rounded-xl border border-border bg-card px-5 py-6 sm:px-8 sm:py-8">
+      <p className="text-sm font-semibold text-brand">{revised ? "Revised quotation" : "Quotation"}</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">{bid.project_name}</h1>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">Prepared for {bid.client_name}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Badge tone={mark.tone}>{mark.label}</Badge>
+        <span className="text-sm text-muted-foreground">Revision {bid.revision}</span>
+      </div>
+      {revised ? (
+        <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+          This is revision {bid.revision} of the quotation. The scope below is the current scope on this link.
+        </p>
+      ) : null}
+
+      <div className="mt-6 border-y border-border py-5">
+        <p className="text-sm font-medium text-muted-foreground">Quotation total</p>
+        <p className="mt-1 text-4xl font-semibold tracking-tight text-brand tabular-nums">
+          {priced ? formatCents(bid.sell_total_cents) : "Not priced"}
+        </p>
+      </div>
+
+      <section aria-labelledby="quote-lines" className="mt-6">
+        <h2 id="quote-lines" className="text-lg font-semibold">
+          Scope of work
         </h2>
-        <div className="overflow-x-auto rounded-md border border-border">
-          <table aria-labelledby="quote-lines" className="w-full border-collapse text-left text-sm">
+        <ul className="mt-3 divide-y divide-border sm:hidden">
+          {bid.lines.map((line) => (
+            <li key={line.line_id} className="py-3">
+              <p className="font-semibold">{line.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {formatQuantity(line.quantity)} {unitName(line.unit_label)}
+                {line.unit_sell_cents === null ? "" : ` at ${formatCents(line.unit_sell_cents)}`}
+              </p>
+              <p className="mt-1 text-right font-semibold tabular-nums">{formatCents(line.line_sell_cents)}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 hidden overflow-hidden rounded-lg border border-border sm:block">
+          <table className="w-full border-collapse text-left text-sm">
+            <caption className="sr-only">Current scope and client prices</caption>
             <thead>
-              <tr className="text-[13px] text-muted-foreground">
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Description
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Quantity
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
-                  Amount
-                </th>
+              <tr className="border-b border-border text-muted-foreground">
+                <th scope="col" className="px-3 py-3 font-medium">Work</th>
+                <th scope="col" className="px-3 py-3 font-medium">Quantity</th>
+                <th scope="col" className="px-3 py-3 text-right font-medium">Unit price</th>
+                <th scope="col" className="px-3 py-3 text-right font-medium">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -122,36 +120,76 @@ function QuoteDocument({ bid, slug }: { bid: QuoteBid; slug: string }) {
             </tbody>
             <tfoot>
               <tr className="border-t border-border">
-                <th scope="row" className="px-3 py-2">
-                  Client total
+                <th scope="row" colSpan={3} className="px-3 py-3 text-right font-semibold">
+                  Quotation total
                 </th>
-                <td className="px-3 py-2" />
-                <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatCents(bid.sell_total_cents)}</td>
+                <td className="px-3 py-3 text-right text-base font-semibold tabular-nums">{formatCents(bid.sell_total_cents)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
-      </div>
-    </section>
+        <p className="mt-3 text-right text-sm text-muted-foreground sm:hidden">
+          Quotation total <span className="ml-2 font-semibold text-foreground tabular-nums">{formatCents(bid.sell_total_cents)}</span>
+        </p>
+      </section>
+
+      <section aria-labelledby="acknowledgement" className="mt-8 border-t border-border pt-6">
+        <h2 id="acknowledgement" className="text-lg font-semibold">
+          Response
+        </h2>
+        {acknowledged ? (
+          <div className="mt-3">
+            <p className="text-sm leading-6">Acknowledged by {bid.approver_name}.</p>
+            {bid.approved_at ? <p className="mt-1 text-sm text-muted-foreground">{formatAcknowledged(bid.approved_at)}</p> : null}
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+              This records a name on the share link. It does not verify identity, and it is not a signed or binding approval.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <ApproveForm slug={slug} />
+          </div>
+        )}
+      </section>
+    </article>
   );
 }
 
 function QuoteRow({ line }: { line: QuoteLine }) {
   return (
     <tr className="border-t border-border">
-      <th scope="row" className="px-3 py-2 text-sm font-semibold text-slate-800">
-        {line.description}
-      </th>
-      <td className="px-3 py-2 font-mono text-sm whitespace-nowrap text-slate-800">
-        {formatQuantity(line.quantity)} {line.unit_label}
+      <th scope="row" className="px-3 py-3 font-medium">{line.description}</th>
+      <td className="px-3 py-3 whitespace-nowrap">
+        {formatQuantity(line.quantity)} {unitName(line.unit_label)}
       </td>
-      <td className="px-3 py-2 text-right font-mono text-sm font-semibold whitespace-nowrap text-slate-900">{formatCents(line.line_sell_cents)}</td>
+      <td className="px-3 py-3 text-right tabular-nums">{formatCents(line.unit_sell_cents)}</td>
+      <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatCents(line.line_sell_cents)}</td>
     </tr>
   );
+}
+
+function quoteMark(bid: QuoteBid): { tone: "draft" | "pending" | "priced" | "approved"; label: string } {
+  if (bid.approval_status === "approved" && bid.approver_name) return { tone: "approved", label: "Acknowledged" };
+  if (bid.sell_total_cents === null || bid.status === "incoming") return { tone: "draft", label: "Not priced yet" };
+  if (bid.status === "priced") return { tone: "pending", label: "Awaiting acknowledgement" };
+  return { tone: "priced", label: "Sent" };
+}
+
+function unitName(unit: string): string {
+  if (unit === "sqft") return "sq ft";
+  if (unit === "lnft") return "lin ft";
+  return unit;
 }
 
 function formatQuantity(value: number | string): string {
   const number = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(number)) return String(value);
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(number);
+}
+
+function formatAcknowledged(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const formatted = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+  return `Recorded ${formatted}`;
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { saveRateCard } from "@/app/actions/account";
-import { Alert, Badge, EmptyState, buttonClass, cardClass } from "@/app/components/design";
+import { Alert, Badge, buttonClass, cardClass } from "@/app/components/design";
+import { FirstRunGuide } from "@/app/dashboard/first-run";
 import { JobCreator } from "@/app/dashboard/job-creator";
 import { formatCents, marginPercent } from "@/app/lib/money";
 import { readSession } from "@/app/lib/session";
@@ -29,22 +31,7 @@ type JobRow = {
 export default async function DashboardPage() {
   await connection();
   const session = await readSession();
-  if (!session) {
-    return (
-      <section className="mx-auto flex max-w-lg flex-col gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Your painting jobs</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Sign in to see quoted revenue, private profit, and the estimates saved on your account.
-          </p>
-        </div>
-        <Link href="/sign-in?next=dashboard" className={`${buttonClass()} w-fit`}>
-          Sign in
-        </Link>
-        <CloneNote signedIn={false} />
-      </section>
-    );
-  }
+  if (!session) redirect("/sign-in?next=dashboard");
 
   const cards = await session.client.from("rate_cards").select("id").limit(1);
   const hasRateCard = (cards.data ?? []).length > 0;
@@ -65,21 +52,33 @@ export default async function DashboardPage() {
         priced.length;
   const active = tips.filter((bid) => bid.approval_status !== "approved" && (bid.status === "incoming" || bid.status === "priced")).length;
   const pending = tips.filter((bid) => bid.status === "priced" && bid.approval_status !== "approved").length;
-  const welcome = session.name?.trim() ? `Welcome back, ${session.name.trim()}` : "Welcome back";
-  const latest = tips[0];
+  const displayName = accountName(session.name);
+  const firstVisit = tips.length === 0 && !result.error;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{welcome}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Quoted prices and your private profit for the latest revision of each job. Client links never include your cost.
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            {firstVisit ? (displayName ? `Welcome, ${displayName}` : "Welcome to BidGap") : displayName ? `Welcome back, ${displayName}` : "Welcome back"}
+          </h1>
+          <p className="mt-3 text-base leading-7 text-muted-foreground">
+            {firstVisit
+              ? "Set your rates, create an estimate, then share the quotation. Clients never see your cost."
+              : "The latest revision of each project. Your profit stays on this account."}
           </p>
+          {session.email ? <p className="mt-2 text-sm text-muted-foreground md:hidden">{session.email}</p> : null}
         </div>
-        <Link href="#new-job" className={`${buttonClass()} w-fit`}>
-          Create New Job
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="#new-job" className={`${buttonClass()} w-fit`}>
+            {firstVisit ? "Create first estimate" : "Create New Job"}
+          </Link>
+          {firstVisit ? (
+            <Link href="/dashboard/rates" className={`${buttonClass("secondary")} w-fit`}>
+              Set up rate card
+            </Link>
+          ) : null}
+        </div>
       </section>
 
       {result.error ? (
@@ -88,7 +87,7 @@ export default async function DashboardPage() {
         </Alert>
       ) : (
         <>
-          <section aria-label="Account totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {tips.length > 0 ? <section aria-label="Account totals" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <Metric
               title="Total quoted revenue"
               value={priced.length === 0 ? "—" : formatCents(revenue)}
@@ -97,36 +96,26 @@ export default async function DashboardPage() {
             <Metric
               title="Protected net profit"
               value={priced.length === 0 ? "—" : formatCents(profit)}
-              note={average === null ? "No priced jobs yet" : `${average.toFixed(1)}% average margin · hidden from the client`}
+              note={average === null ? "No priced jobs yet" : `${average.toFixed(1)}% average margin`}
               tone="profit"
             />
             <Metric title="Active jobs" value={String(active)} note="Still in progress" />
-            <Metric title="Pending quotations" value={String(pending)} note="Priced, not yet accepted" />
-          </section>
+            <Metric title="Pending quotations" value={String(pending)} note="Priced, waiting on the client" />
+          </section> : null}
 
           {tips.length === 0 ? (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
-              <div className="flex flex-col gap-4">
-                <EmptyState title="No jobs yet" action={<a href="#new-job" className={buttonClass()}>Create New Job</a>}>
-                  Start with sample painting rates, a blank rate card, or prices you type on the lines. A line stays unpriced until you enter a price.
-                </EmptyState>
-                <FirstVisit hasRateCard={hasRateCard} />
-              </div>
-              <JobCreator
-                hasRateCard={hasRateCard}
-                tips={[]}
-              />
+            <div className="flex flex-col gap-8">
+              <FirstRunGuide />
+              <JobCreator hasRateCard={hasRateCard} tips={[]} />
+              <CloneNote signedIn />
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="flex flex-col gap-10">
               <JobsTable jobs={tips} />
-              <div className="flex flex-col gap-4">
-                <QuickActions latest={latest} />
-                <JobCreator
-                  hasRateCard={hasRateCard}
-                  tips={tips.map((bid) => ({ id: bid.id, label: `${bid.project_name} · revision ${bid.revision}` }))}
-                />
-              </div>
+              <JobCreator
+                hasRateCard={hasRateCard}
+                tips={tips.map((bid) => ({ id: bid.id, label: `${bid.project_name} · revision ${bid.revision}` }))}
+              />
             </div>
           )}
         </>
@@ -137,88 +126,74 @@ export default async function DashboardPage() {
 
 function Metric({ title, value, note, tone = "default" }: { title: string; value: string; note: string; tone?: "default" | "profit" }) {
   return (
-    <article className={cardClass("px-4 py-4")}>
+    <article className={cardClass("flex min-h-40 flex-col px-6 py-6")}>
       <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
-      <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${tone === "profit" ? "text-success" : "text-foreground"}`}>{value}</p>
-      <p className="mt-2 text-sm leading-5 text-muted-foreground">{note}</p>
+      <p className={`mt-6 text-4xl font-semibold tracking-tight tabular-nums ${tone === "profit" ? "text-success" : "text-foreground"}`}>{value}</p>
+      <p className="mt-auto pt-4 text-sm leading-6 text-muted-foreground">{note}</p>
     </article>
   );
 }
 
 function JobsTable({ jobs }: { jobs: JobRow[] }) {
   return (
-    <section id="jobs" className={`${cardClass("scroll-mt-24 overflow-hidden")}`}>
-      <div className="border-b border-border px-4 py-4 sm:px-5">
-        <h2 className="text-base font-semibold">Recent jobs</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Latest revision only. Profit is for you, not the client.</p>
+    <section id="jobs" className="scroll-mt-24">
+      <div className="mb-5">
+        <h2 className="text-xl font-semibold tracking-tight">Recent projects</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Latest revision of each project. Profit stays on your account.</p>
       </div>
-      <div className="hidden xl:block">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th scope="col" className="px-4 py-3 font-medium sm:px-5">Project</th>
-              <th scope="col" className="px-4 py-3 font-medium">Client</th>
-              <th scope="col" className="px-4 py-3 font-medium">Quoted</th>
-              <th scope="col" className="px-4 py-3 font-medium">Profit</th>
-              <th scope="col" className="px-4 py-3 font-medium">Status</th>
-              <th scope="col" className="px-4 py-3 font-medium">Created</th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((bid) => (
-              <tr key={bid.id} className="border-b border-border last:border-0">
-                <th scope="row" className="min-w-40 px-4 py-3 font-semibold whitespace-nowrap text-foreground sm:px-5">
-                  {bid.project_name}
-                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{revisionLabel(bid)}</span>
-                </th>
-                <td className="px-4 py-3">{bid.client_name}</td>
-                <td className="px-4 py-3 font-medium tabular-nums">{formatCents(bid.sell_total_cents)}</td>
-                <td className="px-4 py-3">
-                  <Profit bid={bid} />
-                </td>
-                <td className="px-4 py-3">
-                  <StatusMarks bid={bid} />
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{formatCreated(bid.created_at)}</td>
-                <td className="px-4 py-3">
-                  <JobLinks bid={bid} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className={`${cardClass("hidden overflow-hidden xl:block")}`}>
+        <div className="grid grid-cols-[minmax(0,1.6fr)_8.5rem_14rem_minmax(9rem,auto)_auto] items-center gap-4 border-b border-border px-6 py-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <span>Project</span>
+          <span>Quoted</span>
+          <span>Profit</span>
+          <span>Status</span>
+          <span className="sr-only">Actions</span>
+        </div>
+        <ul>
+          {jobs.map((bid) => (
+            <li key={bid.id} className="grid grid-cols-[minmax(0,1.6fr)_8.5rem_14rem_minmax(9rem,auto)_auto] items-center gap-4 border-b border-border px-6 py-5 last:border-0 hover:bg-muted/40">
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-foreground">{bid.project_name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {bid.client_name} · {revisionLabel(bid)} · {formatCreated(bid.created_at)}
+                </p>
+              </div>
+              <p className="text-base font-semibold tabular-nums">{formatCents(bid.sell_total_cents)}</p>
+              <Profit bid={bid} />
+              <StatusMarks bid={bid} />
+              <JobLinks bid={bid} />
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="flex flex-col gap-3 p-4 xl:hidden">
+      <ul className="flex flex-col gap-4 xl:hidden">
         {jobs.map((bid) => (
-          <li key={bid.id} className="rounded-lg border border-border p-4">
-            <div className="flex items-start justify-between gap-3">
+          <li key={bid.id} className={cardClass("p-5")}>
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-semibold">{bid.project_name}</p>
-                <p className="text-sm text-muted-foreground">{bid.client_name}</p>
-                <p className="text-xs text-muted-foreground">{revisionLabel(bid)}</p>
+                <p className="text-lg font-semibold">{bid.project_name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{bid.client_name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{revisionLabel(bid)}</p>
               </div>
               <StatusMarks bid={bid} />
             </div>
-            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
               <div>
                 <dt className="text-muted-foreground">Quoted</dt>
-                <dd className="font-semibold tabular-nums">{formatCents(bid.sell_total_cents)}</dd>
+                <dd className="mt-1 text-base font-semibold tabular-nums">{formatCents(bid.sell_total_cents)}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Profit</dt>
-                <dd>
+                <dd className="mt-1">
                   <Profit bid={bid} />
                 </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Created</dt>
-                <dd>{formatCreated(bid.created_at)}</dd>
+                <dd className="mt-1">{formatCreated(bid.created_at)}</dd>
               </div>
             </dl>
-            <div className="mt-3">
+            <div className="mt-5">
               <JobLinks bid={bid} />
             </div>
           </li>
@@ -234,9 +209,9 @@ function Profit({ bid }: { bid: JobRow }) {
   }
   const profit = bid.sell_total_cents - bid.cost_total_cents;
   return (
-    <span className="text-success">
-      <span className="font-semibold tabular-nums">{formatCents(profit)}</span>
-      <span className="mt-0.5 block text-xs text-muted-foreground">{marginPercent(bid.cost_total_cents, bid.sell_total_cents)} margin</span>
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="font-semibold text-success tabular-nums">{formatCents(profit)}</span>
+      <span className="text-sm text-muted-foreground">{marginPercent(bid.cost_total_cents, bid.sell_total_cents)} margin</span>
     </span>
   );
 }
@@ -244,7 +219,7 @@ function Profit({ bid }: { bid: JobRow }) {
 function StatusMarks({ bid }: { bid: JobRow }) {
   const marks = statusMarks(bid);
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1.5">
       {marks.map((mark) => (
         <Badge key={mark.tone} tone={mark.tone}>
           {mark.label}
@@ -263,12 +238,12 @@ function statusMarks(bid: JobRow): Array<{ tone: "draft" | "pending" | "priced" 
 
 function JobLinks({ bid }: { bid: JobRow }) {
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-wrap items-center gap-2">
       <Link href={`/b/${bid.id}`} className={buttonClass("secondary")}>
         View
       </Link>
       {bid.share_slug ? (
-        <Link href={`/quote/${bid.share_slug}`} className={`${buttonClass("ghost")} px-2`}>
+        <Link href={`/quote/${bid.share_slug}`} className={buttonClass("ghost")}>
           Client link
         </Link>
       ) : null}
@@ -276,50 +251,10 @@ function JobLinks({ bid }: { bid: JobRow }) {
   );
 }
 
-function QuickActions({ latest }: { latest: JobRow | undefined }) {
-  return (
-    <section className={cardClass("p-4")} aria-label="Quick actions">
-      <h2 className="text-sm font-semibold">Quick actions</h2>
-      <div className="mt-3 flex flex-col gap-2">
-        <Link href="#new-job" className={buttonClass()}>
-          Create New Job
-        </Link>
-        {latest ? (
-          <Link href={`/b/${latest.id}`} className={buttonClass("secondary")}>
-            Open {latest.project_name}
-          </Link>
-        ) : null}
-        {latest?.share_slug ? (
-          <Link href={`/quote/${latest.share_slug}`} className={buttonClass("secondary")}>
-            Open client quote
-          </Link>
-        ) : null}
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        Saving a rate does not change a price already on a quote. Repricing stays a separate confirmation.
-      </p>
-    </section>
-  );
-}
-
-function FirstVisit({ hasRateCard }: { hasRateCard: boolean }) {
-  return (
-    <section className={cardClass("p-5")}>
-      <h2 className="text-base font-semibold">How the first estimate works</h2>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-        <li>Name the project and the client.</li>
-        <li>
-          {hasRateCard
-            ? "Use the rate card already on your account, or start from the sample, a blank card, or prices you type."
-            : "You do not need a finished rate card. Pick sample painting rates, a blank card, or type prices while you add lines."}
-        </li>
-        <li>Leave a line blank when you do not know the price. It stays unpriced until you enter one.</li>
-      </ol>
-      <div className="mt-4">
-        <CloneNote signedIn />
-      </div>
-    </section>
-  );
+function accountName(name: string | null) {
+  const trimmed = name?.trim() ?? "";
+  if (!trimmed || /^(admin|user|authenticated|account|test)$/i.test(trimmed)) return null;
+  return trimmed;
 }
 
 function CloneNote({ signedIn }: { signedIn: boolean }) {

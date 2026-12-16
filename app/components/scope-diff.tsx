@@ -14,6 +14,7 @@ type DiffRow = {
   rightCost: string | null;
   pill: string;
   tone: Tone;
+  previousDescription: string | null;
 };
 
 const EDGE: Record<Tone, string> = {
@@ -50,55 +51,71 @@ export function ScopeDiff({
   const rows = buildRows(lines1, lines2);
 
   return (
-    <section aria-label="Revision comparison" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Header title={leftTitle} total={leftTotal} />
-        <ul>
-          {rows.map((row) => (
-            <li key={row.key} className={`border-t border-l-4 border-slate-200 ${EDGE[row.tone]}`}>
-              <Side
-                label="Revision 1"
-                description={row.description}
-                quantity={row.leftQty}
-                sell={row.leftSell}
-                cost={hideCost ? null : row.leftCost}
-                struck={row.tone === "removed"}
-              />
-            </li>
-          ))}
-        </ul>
-      </article>
-      <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <Header title={rightTitle} total={rightTotal} />
-        <ul>
-          {rows.map((row) => (
-            <li key={row.key} className={`border-t border-l-4 border-slate-200 ${EDGE[row.tone]}`}>
-              <div className="flex items-start justify-between gap-3">
+    <section aria-label="Revision comparison" className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-base font-semibold text-foreground">Revision comparison</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          The left side is the earlier scope. The right side is the scope you are pricing. Added, removed, and quantity changes come from the lines themselves.
+        </p>
+      </div>
+      <ul className="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Change types">
+        <li className={`rounded-full px-2.5 py-1 ${PILL.added}`}>Added</li>
+        <li className={`rounded-full px-2.5 py-1 ${PILL.removed}`}>Removed</li>
+        <li className={`rounded-full px-2.5 py-1 ${PILL.changed}`}>Quantity changed</li>
+        <li className={`rounded-full px-2.5 py-1 ${PILL.unchanged}`}>No change</li>
+      </ul>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <article className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,39,68,0.05)]">
+          <Header title={leftTitle} total={leftTotal} />
+          <ul>
+            {rows.map((row) => (
+              <li key={row.key} className={`border-t border-l-4 border-border ${EDGE[row.tone]}`}>
                 <Side
-                  label="Revision 2"
-                  description={row.description}
-                  quantity={row.rightQty}
-                  sell={row.rightSell}
-                  cost={hideCost ? null : row.rightCost}
-                  struck={false}
+                  label="Earlier scope"
+                  description={row.tone === "added" ? row.description : (row.previousDescription ?? row.description)}
+                  quantity={row.leftQty}
+                  sell={row.leftSell}
+                  cost={hideCost ? null : row.leftCost}
+                  struck={row.tone === "removed"}
+                  note={null}
                 />
-                <p className={`mt-3 mr-4 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap tabular-nums ${PILL[row.tone]}`}>
-                  {row.pill}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </article>
+              </li>
+            ))}
+          </ul>
+        </article>
+        <article className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,39,68,0.05)]">
+          <Header title={rightTitle} total={rightTotal} />
+          <ul>
+            {rows.map((row) => (
+              <li key={row.key} className={`border-t border-l-4 border-border ${EDGE[row.tone]}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <Side
+                    label="This revision"
+                    description={row.description}
+                    quantity={row.rightQty}
+                    sell={row.rightSell}
+                    cost={hideCost ? null : row.rightCost}
+                    struck={false}
+                    note={row.previousDescription ? `Description was “${row.previousDescription}”.` : null}
+                  />
+                  <p className={`mt-3 mr-4 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap tabular-nums ${PILL[row.tone]}`}>
+                    {row.pill}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </article>
+      </div>
     </section>
   );
 }
 
 function Header({ title, total }: { title: string; total: string }) {
   return (
-    <div className="px-4 py-2.5">
-      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      <p className="font-mono text-sm text-slate-500">{total}</p>
+    <div className="px-4 py-3">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <p className="text-sm text-muted-foreground tabular-nums">{total}</p>
     </div>
   );
 }
@@ -110,6 +127,7 @@ function Side({
   sell,
   cost,
   struck,
+  note,
 }: {
   label: string;
   description: string;
@@ -117,14 +135,16 @@ function Side({
   sell: string | null;
   cost: string | null;
   struck: boolean;
+  note: string | null;
 }) {
   return (
-    <div className="px-4 py-2.5">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground lg:sr-only">{label}</p>
-      <p className={`text-sm font-semibold text-slate-800 ${struck ? "line-through decoration-status-removed" : ""}`}>{description}</p>
-      <p className="font-mono text-sm text-slate-500">{quantity ?? "Not on this revision"}</p>
-      {sell ? <p className="mt-1 font-mono text-sm font-semibold text-slate-900">{sell}</p> : null}
-      {cost ? <p className="font-mono text-sm text-slate-500">{cost}</p> : null}
+    <div className="px-4 py-3">
+      <p className="text-xs font-medium text-muted-foreground lg:sr-only">{label}</p>
+      <p className={`text-sm font-semibold text-foreground ${struck ? "line-through decoration-status-removed" : ""}`}>{description}</p>
+      <p className="text-sm text-muted-foreground tabular-nums">{quantity ?? "Not on this revision"}</p>
+      {sell ? <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">{sell}</p> : null}
+      {cost ? <p className="text-sm text-muted-foreground tabular-nums">{cost}</p> : null}
+      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
@@ -173,6 +193,7 @@ function row(
     rightCost: after?.line_cost_cents == null ? null : `Cost ${formatCents(after.line_cost_cents)}`,
     pill,
     tone,
+    previousDescription: before && after && before.description !== after.description ? before.description : null,
   };
 }
 

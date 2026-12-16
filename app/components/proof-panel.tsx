@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { studioCard } from "@/app/components/ui";
 import { anonClient } from "@/app/lib/anon";
 
 type Packed = {
@@ -78,8 +77,8 @@ export function ProofPanel({ slug }: { slug: string }) {
   }, [slug]);
 
   return (
-    <section aria-labelledby="proof-heading" className={studioCard}>
-      <details open className="group">
+    <section aria-labelledby="proof-heading" className="rounded-xl border border-border bg-card print:hidden">
+      <details className="group">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <h2 id="proof-heading" className="text-sm font-semibold">
             Database Security X-Ray (42501)

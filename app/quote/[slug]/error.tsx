@@ -1,21 +1,13 @@
 "use client";
 
-export default function QuoteError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+import { buttonClass } from "@/app/components/design";
+
+export default function QuoteError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 py-10">
-      <h1 className="text-2xl font-semibold">The client quote did not load</h1>
-      <p className="mt-3">{error.message || "Something went wrong while reading this share link."}</p>
-      <button
-        type="button"
-        onClick={reset}
-        className="mt-6 inline-flex min-h-11 cursor-pointer touch-manipulation items-center rounded-md bg-primary px-4 font-semibold text-on-primary transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+      <h1 className="text-2xl font-semibold tracking-tight">The quotation did not load</h1>
+      <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">The share link could not be read. Nothing on the quotation was changed.</p>
+      <button type="button" onClick={reset} className={`${buttonClass()} mt-4`}>
         Try again
       </button>
     </main>

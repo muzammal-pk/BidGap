@@ -6,6 +6,7 @@ export type QuoteLine = {
   description: string;
   quantity: number | string;
   unit_label: string;
+  unit_sell_cents: number | null;
   line_sell_cents: number | null;
   sort_order: number;
 };
@@ -18,6 +19,7 @@ export type QuoteBid = {
   sell_total_cents: number | null;
   approval_status: string;
   approver_name: string | null;
+  approved_at: string | null;
   lines: QuoteLine[];
 };
 
@@ -36,10 +38,11 @@ type ViewRow = QuoteLine & {
   sell_total_cents: number | null;
   approval_status: string;
   approver_name: string | null;
+  approved_at: string | null;
 };
 
 const VIEW_COLUMNS =
-  "project_name,client_name,revision,status,sell_total_cents,approval_status,approver_name,line_id,description,quantity,unit_label,line_sell_cents,sort_order";
+  "project_name,client_name,revision,status,sell_total_cents,approval_status,approver_name,approved_at,line_id,description,quantity,unit_label,unit_sell_cents,line_sell_cents,sort_order";
 
 export function normalizeSlug(raw: string): string {
   try {
@@ -86,12 +89,14 @@ export async function loadQuote(rawSlug: string): Promise<QuoteLoad> {
       sell_total_cents: first.sell_total_cents,
       approval_status: first.approval_status,
       approver_name: first.approver_name,
+      approved_at: first.approved_at,
       lines: rows
         .map((row) => ({
           line_id: row.line_id,
           description: row.description,
           quantity: row.quantity,
           unit_label: row.unit_label,
+          unit_sell_cents: row.unit_sell_cents,
           line_sell_cents: row.line_sell_cents,
           sort_order: row.sort_order,
         }))

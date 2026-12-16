@@ -10,7 +10,11 @@ export default async function HomePage() {
   return (
     <>
       {result.ok ? (
-        <Workspace data={result.data} mode="demo" signedIn={session !== null} />
+        <Workspace
+          data={result.data}
+          mode="demo"
+          account={session ? { name: session.name, email: session.email } : null}
+        />
       ) : (
         <AppShell active="workspace" signedIn={session !== null}>
           <main className={pageFrame}>

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { addPrimerExample, saveRateItem } from "@/app/actions/rates";
-import { press, studioCard } from "@/app/components/ui";
+import { studioCard } from "@/app/components/ui";
 import { centsToDollarInput, dollarsToCents, marginPercent } from "@/app/lib/money";
 import type { RateItem } from "@/app/lib/oak-street";
 
@@ -129,7 +129,7 @@ function SaveButton({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className={`${press} inline-flex h-11 shrink-0 items-center justify-center rounded-md bg-primary px-2.5 text-xs font-semibold whitespace-nowrap text-on-primary`}
+      className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand px-3 text-sm font-semibold whitespace-nowrap text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "Saving…" : label}
     </button>
@@ -142,7 +142,7 @@ function PrimerButton() {
     <button
       type="submit"
       disabled={pending}
-      className={`${press} inline-flex min-h-11 items-center rounded-md border border-border bg-card px-4 text-sm font-semibold`}
+      className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "Adding primer coat…" : "Add primer coat — $0.45 / $0.95"}
     </button>

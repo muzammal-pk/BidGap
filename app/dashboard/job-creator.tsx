@@ -14,9 +14,9 @@ type RateSetup = "saved" | "sample" | "blank" | "manual";
 type Draft = { description: string; quantity: string; unit: string; cost: string; sell: string };
 
 const CHOICES: Array<{ id: RateSetup; title: string; detail: string }> = [
-  { id: "sample", title: "Sample painting rates", detail: "Wall, trim, ceiling, and door. A matching line gets a price. Anything else stays open." },
-  { id: "blank", title: "Blank rate card", detail: "Create the estimate now. Every line stays unpriced until you enter a price." },
-  { id: "manual", title: "Type prices on these lines", detail: "Enter a cost and a client price only where you already know them." },
+  { id: "sample", title: "Sample painting rates", detail: "Wall, trim, ceiling, and door. Each rate has a private cost and a client price. A matching line is priced. Anything else stays open." },
+  { id: "blank", title: "Blank rate card", detail: "Creates an empty card and the estimate. Every line stays unpriced until you enter a private cost and a client price." },
+  { id: "manual", title: "Type prices on these lines", detail: "Enter both a private cost and a client price where you already know them. One side alone is not saved." },
 ];
 
 export function JobCreator({
@@ -39,22 +39,23 @@ export function JobCreator({
   }
 
   return (
-    <section id="new-job" className={`${cardClass("flex scroll-mt-24 flex-col gap-4 p-4 sm:p-5")}`}>
+    <section id="new-job" className={`${cardClass("flex scroll-mt-24 flex-col gap-5 p-5 sm:p-6")}`}>
       <div>
-        <h2 className="text-base font-semibold">New job</h2>
-        <p className="text-sm leading-6 text-muted-foreground">Project details, then scope, then a review. This creates the original estimate only.</p>
+        <h2 className="text-xl font-semibold tracking-tight">New job</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Project details, then scope, then a review. This creates the original estimate only.</p>
       </div>
-      <ol className="flex gap-3 text-[12px] font-semibold text-slate-500">
-        <li className={step === 1 ? "text-blue-700" : ""}>1. Details</li>
-        <li className={step === 2 ? "text-blue-700" : ""}>2. Scope</li>
-        <li className={step === 3 ? "text-blue-700" : ""}>3. Review</li>
+      <ol className="flex gap-4 text-sm font-semibold text-muted-foreground">
+        <li className={step === 1 ? "text-brand" : ""}>1. Details</li>
+        <li className={step === 2 ? "text-brand" : ""}>2. Scope</li>
+        <li className={step === 3 ? "text-brand" : ""}>3. Review</li>
       </ol>
       {step === 1 ? (
         <div className="flex flex-col gap-3">
           <Field id="project" label="Project" value={project} onChange={setProject} />
           <Field id="client" label="Client" value={client} onChange={setClient} />
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-[13px] font-semibold">How should prices start?</legend>
+            <legend className="text-sm font-semibold">How should prices start?</legend>
+            <p className="text-sm leading-6 text-muted-foreground">Private cost stays on your account. The client rate is the price a quotation can show.</p>
             {hasRateCard ? (
               <RateChoice
                 checked={rateSetup === "saved"}
@@ -121,12 +122,12 @@ export function JobCreator({
               </div>
               {rateSetup === "manual" ? (
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`cost-${index}`}>
-                    Your cost, optional
+                  <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`cost-${index}`}>
+                    Private cost, optional
                     <input id={`cost-${index}`} inputMode="decimal" value={line.cost} onChange={(event) => updateLine(index, { cost: event.target.value })} placeholder="0.85" className={inputClass("font-normal tabular-nums")} />
                   </label>
-                  <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor={`sell-${index}`}>
-                    Client price, optional
+                  <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor={`sell-${index}`}>
+                    Client rate, optional
                     <input id={`sell-${index}`} inputMode="decimal" value={line.sell} onChange={(event) => updateLine(index, { sell: event.target.value })} placeholder="1.70" className={inputClass("font-normal tabular-nums")} />
                   </label>
                 </div>

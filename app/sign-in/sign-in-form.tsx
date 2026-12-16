@@ -3,40 +3,54 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveRateCard } from "@/app/actions/account";
-import { field, press } from "@/app/components/ui";
+import { buttonClass, inputClass } from "@/app/components/design";
 import { browserBackend } from "@/app/lib/browser-backend";
 
 export function SignInForm({ next, initialError }: { next: string; initialError: string }) {
   const router = useRouter();
+  const [mode, setMode] = useState<"in" | "up">("in");
   const [error, setError] = useState(initialError);
-  const [pending, setPending] = useState<"in" | "up" | null>(null);
+  const [pending, setPending] = useState(false);
 
-  async function submit(intent: "in" | "up", formData: FormData) {
-    setPending(intent);
+  async function submit(formData: FormData) {
     setError("");
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
-    const name = String(formData.get("name") ?? "").trim();
+    const name = String(formData.get("name") ?? "").replace(/\s+/g, " ").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Enter the email address for this account.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Use a password of at least 8 characters.");
+      return;
+    }
+    if (mode === "up" && (name.length < 2 || name.length > 80)) {
+      setError("Enter your name, from 2 to 80 characters.");
+      return;
+    }
+
+    setPending(true);
     try {
       const backend = browserBackend();
       const result =
-        intent === "up"
-          ? await backend.auth.signUp.email({ email, password, name: name || email })
+        mode === "up"
+          ? await backend.auth.signUp.email({ email, password, name })
           : await backend.auth.signIn.email({ email, password });
       if (result.error || !result.data?.session) {
-        setError(result.error?.message || "Sign-in did not start a session.");
-        setPending(null);
+        setError(plainAuthError(result.error?.message, mode));
+        setPending(false);
         return;
       }
       if (next === "clone") {
         await saveRateCard();
         return;
       }
-      router.push(next === "dashboard" ? "/dashboard" : "/");
+      router.push(next === "rates" ? "/dashboard/rates" : "/dashboard");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Sign-in failed.");
-      setPending(null);
+      setError(caught instanceof Error ? plainAuthError(caught.message, mode) : "Sign-in failed. Try again.");
+      setPending(false);
     }
   }
 
@@ -45,73 +59,70 @@ export function SignInForm({ next, initialError }: { next: string; initialError:
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        const submitter = (event.nativeEvent as SubmitEvent).submitter;
-        const intent = submitter instanceof HTMLButtonElement && submitter.value === "up" ? "up" : "in";
-        void submit(intent, new FormData(event.currentTarget));
+        void submit(new FormData(event.currentTarget));
       }}
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor="name" className="text-sm font-semibold">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Account action">
+        <button
+          type="button"
+          aria-pressed={mode === "in"}
+          className={`min-h-11 rounded-md text-sm font-semibold ${mode === "in" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+          onClick={() => {
+            setMode("in");
+            setError("");
+          }}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "up"}
+          className={`min-h-11 rounded-md text-sm font-semibold ${mode === "up" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+          onClick={() => {
+            setMode("up");
+            setError("");
+          }}
+        >
+          Create account
+        </button>
+      </div>
+      {mode === "up" ? (
+        <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="name">
           Name
+          <input id="name" name="name" autoComplete="name" required minLength={2} maxLength={80} className={inputClass()} />
         </label>
-        <input
-          id="name"
-          name="name"
-          autoComplete="name"
-          className={field}
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-semibold">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="username"
-          required
-          className={field}
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-semibold">
-          Password
-        </label>
+      ) : null}
+      <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="email">
+        Email
+        <input id="email" name="email" type="email" autoComplete="username" required className={inputClass()} />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="password">
+        Password
         <input
           id="password"
           name="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete={mode === "up" ? "new-password" : "current-password"}
           required
           minLength={8}
-          className={field}
+          className={inputClass()}
         />
-        <p className="text-sm text-muted-foreground">At least 8 characters. Paste is allowed.</p>
-      </div>
-      <p role="alert" className="min-h-6 text-sm font-medium text-destructive">
+        <span className="text-xs font-normal text-muted-foreground">At least 8 characters.</span>
+      </label>
+      <p role="alert" className="min-h-6 text-sm font-medium text-danger-fg">
         {error}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          name="intent"
-          value="in"
-          disabled={pending !== null}
-          className={`${press} inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary`}
-        >
-          {pending === "in" ? "Signing in…" : "Sign in"}
-        </button>
-        <button
-          type="submit"
-          name="intent"
-          value="up"
-          disabled={pending !== null}
-          className={`${press} inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-on-accent`}
-        >
-          {pending === "up" ? "Creating account…" : "Create account"}
-        </button>
-      </div>
+      <button type="submit" disabled={pending} className={buttonClass()}>
+        {pending ? (mode === "up" ? "Creating account…" : "Signing in…") : mode === "up" ? "Create account" : "Sign in"}
+      </button>
     </form>
   );
+}
+
+function plainAuthError(message: string | undefined, mode: "in" | "up"): string {
+  const text = message?.trim() ?? "";
+  if (text && text.length < 180 && !/sql|stack|token|password hash/i.test(text)) return text;
+  return mode === "up"
+    ? "The account was not created. Check the email and password, or sign in if you already have an account."
+    : "That email or password did not match. Try again, or create an account.";
 }

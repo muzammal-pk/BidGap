@@ -2,21 +2,21 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { field, press } from "@/app/components/ui";
+import { buttonClass, inputClass } from "@/app/components/design";
 import { approveQuote } from "@/app/actions/approve";
 
 export function ApproveForm({ slug }: { slug: string }) {
   const [state, action] = useActionState(approveQuote, null);
 
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-md border border-dashed border-primary/40 bg-background p-3 print:break-inside-avoid">
+    <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="slug" value={slug} />
       <div>
-        <label htmlFor="approver" className="text-sm font-semibold">
-          GC acknowledge / approve revision
+        <label htmlFor="approver" className="text-sm font-semibold text-foreground">
+          Acknowledgement
         </label>
-        <p className="text-[13px] text-muted-foreground">
-          This records a name on the share link. It does not verify identity or create a signed approval.
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          Entering a name records it on this share link. It does not verify identity, and it is not a signed or binding approval.
         </p>
       </div>
       <input
@@ -26,11 +26,11 @@ export function ApproveForm({ slug }: { slug: string }) {
         minLength={2}
         maxLength={80}
         autoComplete="name"
-        placeholder="Mara Voss"
-        className={field}
+        placeholder="Name"
+        className={inputClass()}
       />
       <ApproveButton />
-      <p role="status" className={`min-h-6 text-sm ${state?.tone === "error" ? "font-medium text-destructive" : ""}`}>
+      <p role="status" className={`min-h-6 text-sm leading-6 ${state?.tone === "error" ? "font-medium text-danger-fg" : "text-foreground"}`}>
         {state?.message ?? ""}
       </p>
     </form>
@@ -40,12 +40,8 @@ export function ApproveForm({ slug }: { slug: string }) {
 function ApproveButton() {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`${press} inline-flex min-h-11 w-fit items-center rounded-md border-2 border-dashed border-primary bg-primary px-4 text-sm font-semibold tracking-wide text-on-primary uppercase`}
-    >
-      {pending ? "Approving…" : "GC Acknowledge & Approve Revision"}
+    <button type="submit" disabled={pending} className={`${buttonClass()} w-fit`}>
+      {pending ? "Recording…" : "Record acknowledgement"}
     </button>
   );
 }
