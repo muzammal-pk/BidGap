@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonClass, cardClass } from "@/app/components/design";
-import { ContractorShell, type ContractorNavItem } from "@/app/components/contractor-shell";
+import { ContractorShell, contractorNav } from "@/app/components/contractor-shell";
 import { Workspace } from "@/app/components/workspace";
 import { loadOwnerJob } from "@/app/lib/owner-job";
 import { readSession } from "@/app/lib/session";
@@ -23,14 +23,14 @@ export default async function OwnerBidPage({ params }: { params: Promise<{ bidId
       <section className={cardClass("max-w-xl p-5")}>
         <h1 className="text-xl font-semibold">This job is not on your account</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{result.message}</p>
-        <Link href="/dashboard" className={`${buttonClass()} mt-4`}>
+        <Link href="/dashboard/jobs" className={`${buttonClass()} mt-4`}>
           Back to Jobs
         </Link>
       </section>
     );
     if (!session) return <main className="mx-auto max-w-7xl px-4 py-8">{notice}</main>;
     return (
-      <ContractorShell signedIn name={session.name} email={session.email} nav={JOB_NAV}>
+      <ContractorShell signedIn name={session.name} email={session.email} nav={contractorNav}>
         {notice}
       </ContractorShell>
     );
@@ -45,9 +45,3 @@ export default async function OwnerBidPage({ params }: { params: Promise<{ bidId
   );
 }
 
-const JOB_NAV: ContractorNavItem[] = [
-  { id: "overview", href: "/dashboard", label: "Overview" },
-  { id: "jobs", href: "/dashboard#jobs", label: "My Jobs" },
-  { id: "estimates", href: "/dashboard#new-job", label: "Estimates" },
-  { id: "rates", href: "/dashboard/rates", label: "Rate Card" },
-];

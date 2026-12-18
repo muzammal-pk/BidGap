@@ -20,6 +20,13 @@ const icons = {
   rates: Paintbrush,
 } as const;
 
+export const contractorNav: ContractorNavItem[] = [
+  { id: "overview", href: "/dashboard", label: "Overview" },
+  { id: "jobs", href: "/dashboard/jobs", label: "My Jobs" },
+  { id: "estimates", href: "/dashboard/estimates", label: "Estimates" },
+  { id: "rates", href: "/dashboard/rates", label: "Rate Card" },
+];
+
 export function ContractorShell({
   signedIn,
   name,
@@ -37,14 +44,6 @@ export function ContractorShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [hash, setHash] = useState("");
-
-  useEffect(() => {
-    const read = () => setHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,9 +55,10 @@ export function ContractorShell({
   }, [open]);
 
   const primary = signedIn
-    ? { href: "/dashboard#new-job", label: "Create New Job" }
+    ? { href: "/dashboard/estimates/new", label: "Create New Job" }
     : { href: "/sign-in?next=dashboard", label: "Sign in" };
   const overview = pathname === "/dashboard";
+  const creating = pathname === "/dashboard/estimates/new";
 
   return (
     <div className="min-h-dvh bg-canvas text-base text-foreground">
@@ -70,7 +70,7 @@ export function ContractorShell({
       </a>
       <div className="md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="sticky top-0 z-30 hidden h-dvh flex-col bg-navy text-on-navy md:flex">
-          <SidebarBody nav={nav} pathname={pathname} hash={hash} email={email} signedIn={signedIn} onHash={setHash} />
+          <SidebarBody nav={nav} pathname={pathname} email={email} signedIn={signedIn} />
         </aside>
         <div className="min-w-0">
           <header className={`sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6 ${overview ? "md:hidden" : ""}`}>
@@ -93,7 +93,7 @@ export function ContractorShell({
                 {signedIn ? accountLabel(name, email) : "Sign in to see your jobs"}
               </p>
             )}
-            {overview ? null : (
+            {overview || creating ? null : (
               <Link href={primary.href} className={`${buttonClass()} ml-auto`} onClick={() => setOpen(false)}>
                 {primary.label}
               </Link>
@@ -111,10 +111,8 @@ export function ContractorShell({
             <SidebarBody
               nav={nav}
               pathname={pathname}
-              hash={hash}
               email={email}
               signedIn={signedIn}
-              onHash={setHash}
               onNavigate={() => setOpen(false)}
               onClose={() => setOpen(false)}
             />
@@ -128,19 +126,15 @@ export function ContractorShell({
 function SidebarBody({
   nav,
   pathname,
-  hash,
   email,
   signedIn,
-  onHash,
   onNavigate,
   onClose,
 }: {
   nav: ContractorNavItem[];
   pathname: string;
-  hash: string;
   email: string | null;
   signedIn: boolean;
-  onHash: (hash: string) => void;
   onNavigate?: () => void;
   onClose?: () => void;
 }) {
@@ -170,17 +164,13 @@ function SidebarBody({
         <p className="px-3 pb-2 text-xs font-medium tracking-wide text-navy-muted">Your work</p>
         {nav.map((item) => {
           const Icon = icons[item.id];
-          const current = isCurrent(item, pathname, hash);
+          const current = isCurrent(item, pathname);
           return (
             <Link
               key={item.id}
               href={item.href}
               aria-current={current ? "page" : undefined}
-              onClick={() => {
-                const mark = item.href.indexOf("#");
-                onHash(mark >= 0 ? item.href.slice(mark) : "");
-                onNavigate?.();
-              }}
+              onClick={() => onNavigate?.()}
               className={`inline-flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                 current ? "bg-white/15 font-semibold text-white" : "font-medium text-navy-muted hover:bg-white/10 hover:text-white"
               }`}
@@ -211,12 +201,10 @@ function accountLabel(name: string | null, email: string | null) {
   return email ?? "Your account";
 }
 
-function isCurrent(item: ContractorNavItem, pathname: string, hash: string) {
-  if (item.id === "overview") return pathname === "/dashboard" && (hash === "" || hash === "#");
-  if (item.id === "jobs") return pathname === "/dashboard" && hash === "#jobs";
-  if (item.id === "estimates") return pathname === "/dashboard" && hash === "#new-job";
-  if (item.href.startsWith("#")) return hash === item.href;
-  const mark = item.href.indexOf("#");
-  if (mark >= 0) return pathname === item.href.slice(0, mark) && hash === item.href.slice(mark);
+function isCurrent(item: ContractorNavItem, pathname: string) {
+  if (item.id === "overview") return pathname === "/dashboard";
+  if (item.id === "jobs") return pathname === "/dashboard/jobs" || pathname.startsWith("/b/");
+  if (item.id === "estimates") return pathname === "/dashboard/estimates" || pathname.startsWith("/dashboard/estimates/");
+  if (item.id === "rates") return pathname === "/dashboard/rates" || pathname.startsWith("/dashboard/rates/");
   return pathname === item.href;
 }

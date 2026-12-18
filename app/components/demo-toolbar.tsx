@@ -26,64 +26,61 @@ export function DemoToolbar({
   const [state, formAction] = useActionState(runDemo, null);
   const showWork = part !== "client";
   const showClient = part !== "work";
-  const shareFirst = showClient && !linesNeedPrice;
+  const shareFirst = showClient && Boolean(quoteHref) && !linesNeedPrice;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {showWork && showDemoActions ? (
-        <form
-          action={formAction}
-          onSubmit={(event) => {
-            const submitter = (event.nativeEvent as SubmitEvent).submitter;
-            if (submitter instanceof HTMLButtonElement && submitter.value === "reset") {
-              const ok = window.confirm("Reset the Oak Street sample to its starting prices? This only affects the shared demo.");
-              if (!ok) event.preventDefault();
-            }
-          }}
-        >
-          <input type="hidden" name="bidId" value={bidId} />
-          <DemoSubmit intent="reset" idle="Reset" busy="Resetting…" />
-        </form>
-      ) : null}
-      {showClient && quoteHref ? (
-        <div className={`flex flex-wrap items-center gap-2 ${shareFirst ? "order-first" : ""}`}>
-          <Link
-            id="gc-link"
-            href={quoteHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-describedby="gc-link-hint"
-            className={shareFirst ? buttonClass() : buttonClass("secondary")}
-          >
-            Open GC Link
-            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
-          <CopyLink href={quoteHref} />
-        </div>
-      ) : null}
-      {showWork && showDemoActions ? (
-        signedIn ? (
-          <form action={saveRateCard}>
-            <SaveButton />
+    <div className="flex max-w-2xl flex-col gap-2 lg:items-end">
+      <div className="flex flex-wrap items-center gap-2">
+        {shareFirst && quoteHref ? <GcLink href={quoteHref} primary /> : null}
+        {showWork && linesNeedPrice ? (
+          <form action={formAction}>
+            <input type="hidden" name="bidId" value={bidId} />
+            <DemoSubmit intent="price" idle="Price the Gap" busy="Pricing…" primaryButton />
           </form>
-        ) : (
-          <Link id="save-card" href="/sign-in?next=clone" aria-describedby="save-card-hint" className={buttonClass("secondary")}>
-            Sign In
-          </Link>
-        )
-      ) : showWork ? (
-        <Link href="/" className={buttonClass("secondary")}>
-          Demo workspace
-        </Link>
-      ) : null}
-      {showWork ? (
-      <form action={formAction}>
-        <input type="hidden" name="bidId" value={bidId} />
-        <DemoSubmit intent="price" idle="Price the Gap" busy="Pricing…" primaryButton={linesNeedPrice} />
-      </form>
-      ) : null}
+        ) : null}
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-muted p-1">
+          {showClient && quoteHref && !shareFirst ? <GcLink href={quoteHref} /> : null}
+          {showClient && quoteHref ? <CopyLink href={quoteHref} /> : null}
+          {showWork && !linesNeedPrice ? (
+            <form action={formAction}>
+              <input type="hidden" name="bidId" value={bidId} />
+              <DemoSubmit intent="price" idle="Price the Gap" busy="Pricing…" />
+            </form>
+          ) : null}
+          {showWork && showDemoActions ? (
+            <form
+              action={formAction}
+              onSubmit={(event) => {
+                const submitter = (event.nativeEvent as SubmitEvent).submitter;
+                if (submitter instanceof HTMLButtonElement && submitter.value === "reset") {
+                  const ok = window.confirm("Reset the Oak Street sample to its starting prices? This only affects the shared demo.");
+                  if (!ok) event.preventDefault();
+                }
+              }}
+            >
+              <input type="hidden" name="bidId" value={bidId} />
+              <DemoSubmit intent="reset" idle="Reset" busy="Resetting…" />
+            </form>
+          ) : null}
+          {showWork && showDemoActions ? (
+            signedIn ? (
+              <form action={saveRateCard}>
+                <SaveButton />
+              </form>
+            ) : (
+              <Link id="save-card" href="/sign-in?next=clone" aria-describedby="save-card-hint" className={buttonClass("secondary")}>
+                Sign In
+              </Link>
+            )
+          ) : showWork ? (
+            <Link href="/" className={buttonClass("secondary")}>
+              Demo workspace
+            </Link>
+          ) : null}
+        </div>
+      </div>
       {showWork && !linesNeedPrice ? (
-        <p className="basis-full text-sm leading-6 text-muted-foreground">
+        <p className="max-w-sm text-sm leading-6 text-muted-foreground lg:text-right">
           All lines are priced. Send the client link. Price the Gap only fills a line that still has no price.
         </p>
       ) : null}
@@ -124,6 +121,22 @@ function SaveButton() {
     >
       {pending ? "Saving…" : "Save to my account"}
     </button>
+  );
+}
+
+function GcLink({ href, primary = false }: { href: string; primary?: boolean }) {
+  return (
+    <Link
+      id="gc-link"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-describedby="gc-link-hint"
+      className={primary ? buttonClass() : buttonClass("secondary")}
+    >
+      Open GC Link
+      <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
   );
 }
 

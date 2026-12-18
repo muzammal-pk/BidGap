@@ -19,48 +19,45 @@ export function KpiStrip({
 }) {
   const figures = jobFigures(sell, cost, previousSell, previousCost);
 
+  const movement = estimateOnly
+    ? figures.priced
+      ? "Original estimate. This is the amount the client can see."
+      : "Needs a price before this estimate is complete."
+    : figures.sellDelta === null
+      ? "Not priced yet."
+      : `${signedCents(figures.sellDelta)} compared with the previous revision.`;
+
   return (
-    <section aria-label="Job totals" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <article className={cardClass("border-brand/30 bg-brand/[0.04] px-4 py-4")}>
+    <section aria-label="Job totals" className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="px-6 py-6 sm:px-8 sm:py-8">
         <h2 className="text-sm font-medium text-brand">Client quotation</h2>
-        <span className="mt-2 inline-flex rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">Client sees this</span>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-brand tabular-nums [text-decoration:none]">{figures.priced ? formatCents(sell) : "—"}</p>
-        <p className="mt-2 text-sm leading-5 text-muted-foreground tabular-nums">
-          {estimateOnly
-            ? figures.priced
-              ? "Original estimate. This is the amount the client can see."
-              : "Needs a price before this estimate is complete."
-            : figures.sellDelta === null
-              ? "Not priced yet."
-              : `${signedCents(figures.sellDelta)} compared with the previous revision.`}
-        </p>
-      </article>
+        <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">{figures.priced ? formatCents(sell) : "—"}</p>
+        <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground tabular-nums">{movement}</p>
+      </div>
       {hideInternal ? (
-        <p className={`${cardClass("px-4 py-4 text-sm leading-6 text-muted-foreground")} sm:col-span-2 xl:col-span-3`}>
+        <p className="border-t border-border px-6 py-4 text-sm leading-6 text-muted-foreground sm:px-8">
           This is the client view. Your cost and profit stay on your account.
         </p>
       ) : (
-        <>
-          <article className={cardClass("px-4 py-4")}>
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+        <dl className="grid border-t border-border sm:grid-cols-3">
+          <div className="px-6 py-5 sm:px-8">
+            <dt className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <Lock aria-hidden="true" className="size-3.5" />
               Private cost
-            </h2>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground tabular-nums [text-decoration:none]">{figures.priced ? formatCents(cost) : "—"}</p>
-            <p className="mt-2 text-sm leading-5 text-muted-foreground">Only on this screen. Not on the client link.</p>
-          </article>
-          <article className={cardClass("px-4 py-4")}>
-            <h2 className="text-sm font-medium text-muted-foreground">Estimated profit</h2>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-success tabular-nums [text-decoration:none]">{figures.profit === null ? "—" : formatCents(figures.profit)}</p>
-            <p className="mt-2 text-sm leading-5 text-muted-foreground">Private. Client price minus your cost.</p>
-          </article>
-          <article className={cardClass("px-4 py-4")}>
-            <h2 className="text-sm font-medium text-muted-foreground">Profit margin</h2>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-success tabular-nums [text-decoration:none]">{figures.margin === null ? "—" : `${figures.margin.toFixed(1)}%`}</p>
-            <p className="mt-2 text-sm leading-5 text-muted-foreground">Private. Not shown to the client.</p>
-          </article>
-        </>
+            </dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{figures.priced ? formatCents(cost) : "—"}</dd>
+          </div>
+          <div className="border-t border-border px-6 py-5 sm:border-t-0 sm:border-l sm:px-8">
+            <dt className="text-sm text-muted-foreground">Estimated profit</dt>
+            <dd className="mt-1 text-xl font-semibold text-success tabular-nums">{figures.profit === null ? "—" : formatCents(figures.profit)}</dd>
+          </div>
+          <div className="border-t border-border px-6 py-5 sm:border-t-0 sm:border-l sm:px-8">
+            <dt className="text-sm text-muted-foreground">Profit margin</dt>
+            <dd className="mt-1 text-xl font-semibold text-success tabular-nums">{figures.margin === null ? "—" : `${figures.margin.toFixed(1)}%`}</dd>
+          </div>
+        </dl>
       )}
+      {hideInternal ? null : <p className="border-t border-border px-6 py-3 text-sm text-muted-foreground sm:px-8">Private figures stay on this screen. They are not on the client link.</p>}
     </section>
   );
 }

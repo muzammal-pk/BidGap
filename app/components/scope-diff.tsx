@@ -49,103 +49,88 @@ export function ScopeDiff({
   hideCost: boolean;
 }) {
   const rows = buildRows(lines1, lines2);
+  const changes = rows.filter((row) => row.tone !== "unchanged");
+  const unchanged = rows.filter((row) => row.tone === "unchanged");
 
   return (
     <section aria-label="Revision comparison" className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-base font-semibold text-foreground">Revision comparison</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          The left side is the earlier scope. The right side is the scope you are pricing. Added, removed, and quantity changes come from the lines themselves.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">What changed</h2>
+          <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+            {changes.length === 0
+              ? "Nothing in the scope changed from the earlier revision."
+              : `${changes.length} ${changes.length === 1 ? "line differs" : "lines differ"} from the earlier revision.`}
+          </p>
+        </div>
+        <div className="grid gap-3 text-sm sm:grid-cols-2">
+          <p>
+            <span className="block text-muted-foreground">{leftTitle}</span>
+            <span className="font-medium tabular-nums">{leftTotal}</span>
+          </p>
+          <p>
+            <span className="block text-muted-foreground">{rightTitle}</span>
+            <span className="font-medium tabular-nums">{rightTotal}</span>
+          </p>
+        </div>
       </div>
-      <ul className="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Change types">
-        <li className={`rounded-full px-2.5 py-1 ${PILL.added}`}>Added</li>
-        <li className={`rounded-full px-2.5 py-1 ${PILL.removed}`}>Removed</li>
-        <li className={`rounded-full px-2.5 py-1 ${PILL.changed}`}>Quantity changed</li>
-        <li className={`rounded-full px-2.5 py-1 ${PILL.unchanged}`}>No change</li>
-      </ul>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <article className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,39,68,0.05)]">
-          <Header title={leftTitle} total={leftTotal} />
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key} className={`border-t border-l-4 border-border ${EDGE[row.tone]}`}>
-                <Side
-                  label="Earlier scope"
-                  description={row.tone === "added" ? row.description : (row.previousDescription ?? row.description)}
-                  quantity={row.leftQty}
-                  sell={row.leftSell}
-                  cost={hideCost ? null : row.leftCost}
-                  struck={row.tone === "removed"}
-                  note={null}
-                />
+      {changes.length === 0 ? null : (
+        <ul className="overflow-hidden rounded-xl border border-border bg-card">
+          {changes.map((row) => (
+            <ChangeRow key={row.key} row={row} hideCost={hideCost} />
+          ))}
+        </ul>
+      )}
+      {unchanged.length > 0 ? (
+        <details className="rounded-xl border border-border bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center px-5 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            {unchanged.length} unchanged {unchanged.length === 1 ? "line" : "lines"}
+          </summary>
+          <ul className="border-t border-border">
+            {unchanged.map((row) => (
+              <li key={row.key} className="border-b border-border px-5 py-4 last:border-0">
+                <p className="font-medium">{row.description}</p>
+                <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                  {row.rightQty ?? row.leftQty}
+                  {row.rightSell ? ` · ${row.rightSell}` : ""}
+                  {!hideCost && row.rightCost ? ` · ${row.rightCost}` : ""}
+                </p>
               </li>
             ))}
           </ul>
-        </article>
-        <article className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,39,68,0.05)]">
-          <Header title={rightTitle} total={rightTotal} />
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key} className={`border-t border-l-4 border-border ${EDGE[row.tone]}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <Side
-                    label="This revision"
-                    description={row.description}
-                    quantity={row.rightQty}
-                    sell={row.rightSell}
-                    cost={hideCost ? null : row.rightCost}
-                    struck={false}
-                    note={row.previousDescription ? `Description was “${row.previousDescription}”.` : null}
-                  />
-                  <p className={`mt-3 mr-4 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap tabular-nums ${PILL[row.tone]}`}>
-                    {row.pill}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </div>
+        </details>
+      ) : null}
     </section>
   );
 }
 
-function Header({ title, total }: { title: string; total: string }) {
+function ChangeRow({ row, hideCost }: { row: DiffRow; hideCost: boolean }) {
+  const movement =
+    row.tone === "added"
+      ? "Added to this revision"
+      : row.tone === "removed"
+        ? "Removed from this revision"
+        : row.pill === "Description changed"
+          ? "The wording changed. The quantity stayed the same."
+          : row.leftQty && row.rightQty
+            ? `${row.leftQty} to ${row.rightQty}`
+            : "Quantity changed";
   return (
-    <div className="px-4 py-3">
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <p className="text-sm text-muted-foreground tabular-nums">{total}</p>
-    </div>
-  );
-}
-
-function Side({
-  label,
-  description,
-  quantity,
-  sell,
-  cost,
-  struck,
-  note,
-}: {
-  label: string;
-  description: string;
-  quantity: string | null;
-  sell: string | null;
-  cost: string | null;
-  struck: boolean;
-  note: string | null;
-}) {
-  return (
-    <div className="px-4 py-3">
-      <p className="text-xs font-medium text-muted-foreground lg:sr-only">{label}</p>
-      <p className={`text-sm font-semibold text-foreground ${struck ? "line-through decoration-status-removed" : ""}`}>{description}</p>
-      <p className="text-sm text-muted-foreground tabular-nums">{quantity ?? "Not on this revision"}</p>
-      {sell ? <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">{sell}</p> : null}
-      {cost ? <p className="text-sm text-muted-foreground tabular-nums">{cost}</p> : null}
-      {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
-    </div>
+    <li className={`border-b border-l-4 border-border px-5 py-4 last:border-b-0 ${EDGE[row.tone]}`}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className={`font-semibold ${row.tone === "removed" ? "line-through decoration-status-removed" : ""}`}>{row.description}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{movement}</p>
+          {row.previousDescription ? <p className="mt-1 text-sm text-muted-foreground">Description was “{row.previousDescription}”.</p> : null}
+          <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+            {row.tone === "removed" ? (row.leftSell ?? "Not priced") : (row.rightSell ?? "Needs a rate")}
+            {!hideCost && row.tone !== "removed" && row.rightCost ? ` · ${row.rightCost}` : ""}
+            {!hideCost && row.tone === "removed" && row.leftCost ? ` · ${row.leftCost}` : ""}
+          </p>
+        </div>
+        <p className={`inline-flex w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap tabular-nums ${PILL[row.tone]}`}>{row.pill}</p>
+      </div>
+    </li>
   );
 }
 
@@ -169,6 +154,9 @@ function buildRows(lines1: LineRow[], lines2: LineRow[]): DiffRow[] {
     }
     if (before && after && Number(before.quantity) !== Number(after.quantity)) {
       return row(key, description, before, after, "changed", changedPill(before, after));
+    }
+    if (before && after && before.description !== after.description) {
+      return row(key, description, before, after, "changed", "Description changed");
     }
     return row(key, description, before ?? null, after ?? null, "unchanged", "No change");
   });

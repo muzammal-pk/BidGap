@@ -19,15 +19,8 @@ const CHOICES: Array<{ id: RateSetup; title: string; detail: string }> = [
   { id: "manual", title: "Type prices on these lines", detail: "Enter both a private cost and a client price where you already know them. One side alone is not saved." },
 ];
 
-export function JobCreator({
-  tips,
-  hasRateCard,
-}: {
-  tips: Array<{ id: string; label: string }>;
-  hasRateCard: boolean;
-}) {
+export function JobCreator({ hasRateCard }: { hasRateCard: boolean }) {
   const [jobState, jobAction] = useActionState(createJob, null);
-  const [revisionState, revisionAction] = useActionState(createRevision, null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [project, setProject] = useState("");
   const [client, setClient] = useState("");
@@ -39,11 +32,7 @@ export function JobCreator({
   }
 
   return (
-    <section id="new-job" className={`${cardClass("flex scroll-mt-24 flex-col gap-5 p-5 sm:p-6")}`}>
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">New job</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">Project details, then scope, then a review. This creates the original estimate only.</p>
-      </div>
+    <section className={cardClass("flex flex-col gap-5 p-5 sm:p-6")}>
       <ol className="flex gap-4 text-sm font-semibold text-muted-foreground">
         <li className={step === 1 ? "text-brand" : ""}>1. Details</li>
         <li className={step === 2 ? "text-brand" : ""}>2. Scope</li>
@@ -179,27 +168,35 @@ export function JobCreator({
           <Status message={jobState?.message} tone={jobState?.tone} />
         </form>
       ) : null}
-      <form action={revisionAction} className="flex flex-col gap-2 border-t border-border pt-3">
-        <h3 className="text-[13px] font-semibold">Later revision</h3>
-        <p className="text-[13px] text-muted-foreground">Copies the latest scope and its quoted prices. It does not invent a blank duplicate.</p>
-        {tips.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">Create a job first. The next revision copies its latest scope.</p>
-        ) : (
-          <label className="flex flex-col gap-1 text-[13px] font-semibold" htmlFor="bidId">
-            Latest revision
-            <select id="bidId" name="bidId" className={inputClass("font-normal")}>
-              {tips.map((tip) => (
-                <option key={tip.id} value={tip.id}>
-                  {tip.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <Submit idle="Create revision" busy="Creating revision…" disabled={tips.length === 0} />
-        <Status message={revisionState?.message} tone={revisionState?.tone} />
-      </form>
     </section>
+  );
+}
+
+export function RevisionPanel({ tips }: { tips: Array<{ id: string; label: string }> }) {
+  const [revisionState, revisionAction] = useActionState(createRevision, null);
+  return (
+    <form action={revisionAction} className={cardClass("flex flex-col gap-3 p-5 sm:p-6")}>
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight">Later revision</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Copies the latest scope and its quoted prices. It does not start a blank project.</p>
+      </div>
+      {tips.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Create an estimate first. The next revision copies its latest scope.</p>
+      ) : (
+        <label className="flex flex-col gap-1 text-sm font-semibold" htmlFor="bidId">
+          Latest revision
+          <select id="bidId" name="bidId" className={inputClass("font-normal")}>
+            {tips.map((tip) => (
+              <option key={tip.id} value={tip.id}>
+                {tip.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <Submit idle="Create revision" busy="Creating revision…" disabled={tips.length === 0} />
+      <Status message={revisionState?.message} tone={revisionState?.tone} />
+    </form>
   );
 }
 

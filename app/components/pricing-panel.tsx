@@ -12,6 +12,7 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
   const quoted = lines.filter((line) => line.line_sell_cents !== null && line.line_cost_cents !== null);
   const open = lines.filter((line) => line.line_sell_cents === null || line.line_cost_cents === null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
   const [preview, previewAction] = useActionState(previewReprice, null);
   const [confirmed, confirmAction] = useActionState(confirmReprice, null);
 
@@ -30,34 +31,52 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
           <EmptyState title="No scope lines yet">Add the rooms or surfaces the client asked you to paint. Each line stays unpriced until a rate matches or you enter a price.</EmptyState>
         </div>
       ) : (
-        <ul className="mt-4 flex flex-col gap-3">
+        <ul className="mt-2 divide-y divide-border">
           {lines.map((line) => {
             const ready = line.line_sell_cents !== null && line.line_cost_cents !== null;
             const profit = ready ? line.line_sell_cents! - line.line_cost_cents! : null;
+            const openEditor = editing === line.id;
             return (
-              <li key={line.id} className="rounded-lg border border-border p-3 sm:p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-sm font-semibold text-foreground">{line.description}</p>
-                  <Badge tone={ready ? "priced" : "pending"}>{ready ? "Priced" : "Needs a rate"}</Badge>
+              <li key={line.id} className="py-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground">{line.description}</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground tabular-nums">
+                      {formatQty(line.quantity)} {line.unit_label}
+                      {" · "}Private cost {formatCents(line.unit_cost_cents)}
+                      {" · "}Client price {formatCents(line.unit_sell_cents)}
+                      {" · "}Line total {formatCents(line.line_sell_cents)}
+                      {profit === null ? "" : (
+                        <>
+                          {" · "}
+                          <span className="font-medium text-success">Profit {formatCents(profit)}</span>
+                        </>
+                      )}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{matchLabel(line.match_method, ready)} · {ready ? "Ready to send" : "Unpriced"}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone={ready ? "priced" : "pending"}>{ready ? "Priced" : "Needs a rate"}</Badge>
+                    <button
+                      type="button"
+                      className={buttonClass("ghost")}
+                      aria-expanded={openEditor}
+                      onClick={() => setEditing(openEditor ? null : line.id)}
+                    >
+                      {openEditor ? "Close" : ready ? "Edit" : "Set price"}
+                    </button>
+                  </div>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 xl:grid-cols-7">
-                  <Fact label="Quantity" value={`${formatQty(line.quantity)} ${line.unit_label}`} />
-                  <Fact label="Matching rate" value={matchLabel(line.match_method, ready)} />
-                  <Fact label="Unit cost" value={formatCents(line.unit_cost_cents)} privateNote />
-                  <Fact label="Client price" value={formatCents(line.unit_sell_cents)} />
-                  <Fact label="Line total" value={formatCents(line.line_sell_cents)} />
-                  <Fact label="Profit" value={profit === null ? "—" : formatCents(profit)} profit={profit !== null} />
-                  <Fact label="Status" value={ready ? "Ready to send" : "Unpriced"} />
-                </dl>
-                <LineEditor key={`${line.id}-${line.quantity}-${line.unit_label}-${line.description}`} bidId={bidId} line={line} />
                 {ready ? (
-                  <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                     <input type="checkbox" className="size-4" checked={selected.includes(line.id)} onChange={() => toggle(line.id)} />
                     Reprice this line from the current rate card
                   </label>
-                ) : (
-                  <ManualPrice bidId={bidId} lineId={line.id} />
-                )}
+                ) : null}
+                {openEditor && ready ? (
+                  <LineEditor key={`${line.id}-${line.quantity}-${line.unit_label}-${line.description}`} bidId={bidId} line={line} onCancel={() => setEditing(null)} />
+                ) : null}
+                {openEditor && !ready ? <ManualPrice bidId={bidId} lineId={line.id} onCancel={() => setEditing(null)} /> : null}
               </li>
             );
           })}
@@ -96,15 +115,6 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
   );
 }
 
-function Fact({ label, value, privateNote = false, profit = false }: { label: string; value: string; privateNote?: boolean; profit?: boolean }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-muted-foreground">{privateNote ? `${label} · private` : label}</dt>
-      <dd className={`mt-0.5 font-medium tabular-nums ${profit ? "text-success" : "text-foreground"}`}>{value}</dd>
-    </div>
-  );
-}
-
 function matchLabel(method: MatchMethod | null, ready: boolean): string {
   if (!ready || method === null) return "No matching rate";
   if (method === "manual") return "Entered by you";
@@ -118,7 +128,7 @@ function formatQty(value: number | string): string {
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(number);
 }
 
-function LineEditor({ bidId, line }: { bidId: string; line: LineRow }) {
+function LineEditor({ bidId, line, onCancel }: { bidId: string; line: LineRow; onCancel: () => void }) {
   const [state, action] = useActionState(updateScopeLine, null);
   const unit = ["sqft", "lnft", "each"].includes(line.unit_label) ? line.unit_label : "sqft";
   return (
@@ -141,8 +151,13 @@ function LineEditor({ bidId, line }: { bidId: string; line: LineRow }) {
           <option value="each">each</option>
         </select>
       </label>
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <PanelButton idle="Save" busy="Saving…" variant="secondary" />
+        <button type="button" className={buttonClass("ghost")} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
       <div className="sm:col-span-2">
-        <PanelButton idle="Save line" busy="Saving…" variant="secondary" />
         <p className="mt-2 text-sm leading-6 text-muted-foreground">Saving keeps the quoted unit price. The line total uses the new quantity. Repricing is a separate confirmation.</p>
         {state?.message ? (
           <div className="mt-2">
@@ -154,7 +169,7 @@ function LineEditor({ bidId, line }: { bidId: string; line: LineRow }) {
   );
 }
 
-function ManualPrice({ bidId, lineId }: { bidId: string; lineId: string }) {
+function ManualPrice({ bidId, lineId, onCancel }: { bidId: string; lineId: string; onCancel: () => void }) {
   const [state, action] = useActionState(setManualPrice, null);
   return (
     <form action={action} className="mt-4 grid gap-3 border-t border-border pt-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -168,7 +183,12 @@ function ManualPrice({ bidId, lineId }: { bidId: string; lineId: string }) {
         Client price
         <input name="sell" type="number" min="0" step="0.01" required placeholder="1.70" className={inputClass("font-normal tabular-nums")} aria-label="Manual sell price" />
       </label>
-      <PanelButton idle="Set price" busy="Saving…" />
+      <div className="flex flex-wrap gap-2">
+        <PanelButton idle="Save" busy="Saving…" />
+        <button type="button" className={buttonClass("ghost")} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
       <div className="sm:col-span-3">
         {state?.message ? (
           <Alert tone={state.tone === "error" ? "error" : "success"} title={state.message} />
