@@ -1,5 +1,8 @@
 import { connection } from "next/server";
 import { adminClient } from "@/app/lib/admin";
+import { BID_COLUMNS, LINE_COLUMNS, RATE_COLUMNS } from "@/app/lib/bid-columns";
+
+export { BID_COLUMNS, LINE_COLUMNS, RATE_COLUMNS };
 
 export const REV1_ID = "22222222-2222-4222-8222-222222222222";
 export const REV2_ID = "33333333-3333-4333-8333-333333333333";
@@ -59,12 +62,7 @@ export type OakStreet = {
 
 type LoadResult = { ok: true; data: OakStreet } | { ok: false; message: string };
 
-export const BID_COLUMNS =
-  "id,project_name,client_name,revision,status,sell_total_cents,cost_total_cents,is_demo,share_slug,rate_card_id,previous_bid_id,approval_status,created_at";
-export const RATE_COLUMNS = "id,task_name,unit_label,unit_cost_cents,unit_sell_cents";
 const DEMO_CARD_ID = "11111111-1111-4111-8111-111111111111";
-export const LINE_COLUMNS =
-  "id,bid_id,line_key,description,quantity,unit_label,change_kind,sort_order,match_method,unit_sell_cents,line_sell_cents,unit_cost_cents,line_cost_cents";
 
 export async function loadOakStreet(): Promise<LoadResult> {
   await connection();
