@@ -24,7 +24,7 @@ export async function loadAccountJobs(client: AccountClient) {
   const bids = (result.data ?? []) as JobRow[];
   const pointed = new Set(bids.map((bid) => bid.previous_bid_id).filter(Boolean));
   const tips = bids.filter((bid) => !pointed.has(bid.id));
-  return { tips, error: result.error };
+  return { tips, bids, error: result.error };
 }
 
 export function accountName(name: string | null) {

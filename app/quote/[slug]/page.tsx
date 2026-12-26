@@ -13,7 +13,7 @@ export async function generateMetadata({
     result.kind === "ok" ? `${result.bid.project_name} — Client quote` : "BidGap — Client quote";
   return {
     title,
-    description: "Client quote for the shared Oak Street scope.",
+    description: "Customer-facing quotation for a shared BidGap project.",
   };
 }
 

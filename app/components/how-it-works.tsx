@@ -16,7 +16,10 @@ export function HowItWorks({
 }) {
   const priced = status === "priced";
   const changes = countChanges(lines1, lines2);
-  const openLines = lines2.filter((line) => line.line_sell_cents === null || line.line_cost_cents === null).length;
+  const openLines = lines2.filter((line) => line.line_sell_cents === null || line.line_cost_cents === null);
+  const previousKeys = new Set(lines1.map((line) => line.line_key));
+  const carriedOpen = openLines.filter((line) => previousKeys.has(line.line_key)).length;
+  const matchOpen = openLines.length - carriedOpen;
 
   return (
     <details className="group rounded-lg border border-border bg-card">
@@ -34,7 +37,9 @@ export function HowItWorks({
         <li className="text-sm">
           <p className="font-semibold text-foreground">2. Price the lines</p>
           <p className="mt-1 leading-6 text-muted-foreground">
-            {priced ? "The lines have prices. A reprice waits for your confirmation." : `${lines2.length - openLines} priced · ${openLines} still need a rate.`}
+            {priced
+              ? "The lines have prices. A reprice waits for your confirmation."
+              : `${lines2.length - openLines.length} priced · ${carriedOpen} will keep the last quoted price · ${matchOpen} ${matchOpen === 1 ? "needs a match" : "need a match"}.`}
           </p>
         </li>
         <li className="text-sm">

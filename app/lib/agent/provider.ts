@@ -44,7 +44,7 @@ function mockAssist(
   unresolvedCount: number,
 ): { ok: true; value: LanguageAssist } {
   const notes = [
-    "Local analysis uses BidGap deterministic tools. Amazon Nova Micro is not live.",
+    "This scope review uses BidGap deterministic tools. No live model is called.",
     "Prices come from the saved rate card and integer-cent calculations.",
   ];
   if (unresolvedCount > 0) {
@@ -58,7 +58,7 @@ function mockAssist(
     value: {
       mode: "mock",
       liveModel: false,
-      label: "Deterministic local analysis",
+      label: "Scope review",
       summary:
         changeCount === 0
           ? "No priced scope change was confirmed from the note."

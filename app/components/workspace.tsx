@@ -43,7 +43,7 @@ export function Workspace({
             Sign in
           </Link>
         </header>
-        <main id="content" className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <main id="content" className="mx-auto w-full max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
           {body}
         </main>
       </div>
@@ -64,30 +64,42 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
   const job = data.revision2;
   const marks = jobMarks(job);
   const linesNeedPrice = data.lines2.some((line) => line.line_sell_cents === null || line.line_cost_cents === null) || job.status === "incoming";
+  const collapseDemoPricing = mode === "demo" && !priced;
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+    <div className={`flex flex-col ${mode === "demo" ? "gap-4" : "gap-8"}`}>
+      <header className={`flex flex-col lg:flex-row lg:items-start lg:justify-between ${mode === "demo" ? "gap-4" : "gap-6"}`}>
         <div>
-          <Link href={signedIn ? "/dashboard/jobs" : "/"} className="text-sm font-medium text-brand underline-offset-4 hover:underline">
+          <Link href={signedIn ? "/dashboard/jobs" : "/"} className={`inline-flex items-center text-sm font-medium text-brand underline-offset-4 hover:underline ${mode === "demo" ? "min-h-8" : "min-h-11"}`}>
             {signedIn ? "Back to Jobs" : "Sample job"}
           </Link>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{job.project_name}</h1>
-          <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
+          <p className="mt-2 text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">{estimate ? "Original estimate" : `Revision ${job.revision}`}</p>
+          <h1 className={`${mode === "demo" ? "mt-1" : "mt-2"} text-3xl font-semibold tracking-tight text-foreground`}>{job.project_name}</h1>
+          {mode === "demo" ? (
+            <>
+              <p className="mt-1 text-base font-medium text-foreground">Riley Cho</p>
+              <p className="mt-1 max-w-2xl text-base leading-6 text-muted-foreground">
+                She paints this house alone. Revision 2 should be priced as the gap, and her cost stays off the client link.
+              </p>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">The Oak Street demo needs no account.</p>
+              <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
+            </>
+          ) : (
+            <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {marks.map((mark) => (
               <Badge key={mark.label} tone={mark.tone}>
                 {mark.label}
               </Badge>
             ))}
-            <span className="text-sm text-muted-foreground">{estimate ? "Original estimate" : `Revision ${job.revision}`}</span>
-            {job.created_at ? <span className="text-sm text-muted-foreground">Created {formatCreated(job.created_at)}</span> : null}
+            {mode !== "demo" && job.created_at ? <span className="text-sm text-muted-foreground">Created {formatCreated(job.created_at)}</span> : null}
           </div>
         </div>
         <div className="flex flex-col items-stretch gap-3 sm:items-end">
           {mode === "owner" ? (
             <Link href={`/dashboard/intelligence/${job.id}`} className={buttonClass()}>
-              Open Intelligence Agent
+              Open scope review
             </Link>
           ) : null}
           <DemoToolbar
@@ -101,6 +113,22 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
         </div>
       </header>
 
+      {mode === "demo" && !estimate ? (
+        <ScopeDiff
+          lines1={data.lines1}
+          lines2={data.lines2}
+          hideCost={false}
+          leftTitle={`Revision ${data.revision1.revision} · earlier scope`}
+          rightTitle={`Revision ${job.revision} · ${priced ? "priced" : "not priced yet"}`}
+          leftTotal={`Client ${formatCents(data.revision1.sell_total_cents)} · private cost ${formatCents(data.revision1.cost_total_cents)}`}
+          rightTotal={
+            priced
+              ? `Client ${formatCents(job.sell_total_cents)} · private cost ${formatCents(job.cost_total_cents)}`
+              : "Client — · not priced"
+          }
+        />
+      ) : null}
+
       <KpiStrip
         sell={job.sell_total_cents}
         cost={job.cost_total_cents}
@@ -113,7 +141,7 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
         <p className={`${cardClass("px-4 py-4 text-sm leading-6 text-muted-foreground")}`}>
           This is the first estimate, so there is no earlier revision to compare.
         </p>
-      ) : (
+      ) : mode === "demo" ? null : (
         <ScopeDiff
           lines1={data.lines1}
           lines2={data.lines2}
@@ -131,9 +159,21 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
 
       <HowItWorks status={job.status} lines1={data.lines1} lines2={data.lines2} estimateOnly={estimate} />
 
-      <PricingPanel bidId={job.id} lines={data.lines2} />
+      {collapseDemoPricing ? (
+        <details className={`${cardClass("group")}`}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+            Line pricing
+            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-border">
+            <PricingPanel bidId={job.id} lines={data.lines2} previousLines={estimate ? [] : data.lines1} />
+          </div>
+        </details>
+      ) : (
+        <PricingPanel bidId={job.id} lines={data.lines2} previousLines={estimate ? [] : data.lines1} />
+      )}
 
-      <details id="scope-update" className="group scroll-mt-24 rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,39,68,0.05)]">
+      <details id="scope-update" className={`${cardClass("group scroll-mt-24")}`}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
           {estimate ? "Add a scope line" : `Update revision ${job.revision}`}
           <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
@@ -143,15 +183,32 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
         </div>
       </details>
 
-      <section id="rate-card" className={`${cardClass("scroll-mt-24 px-4 py-5 sm:px-5")}`}>
-        <h2 className="text-base font-semibold">Rate card</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          {data.rateItems.length} saved {data.rateItems.length === 1 ? "rate" : "rates"}. Changing a rate does not change a price already on this quote. Use Confirm reprice when you want the new rate applied.
-        </p>
-        <div className="mt-4">
-          <RateCardEditor bidId={job.id} items={data.rateItems} embedded />
-        </div>
-      </section>
+      {collapseDemoPricing ? (
+        <details id="rate-card" className={`${cardClass("group scroll-mt-24")}`}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+            Rate card
+            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-border px-4 py-5 sm:px-5">
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+              {data.rateItems.length} saved {data.rateItems.length === 1 ? "rate" : "rates"}. Changing a rate does not change a price already on this quote. Use Confirm reprice when you want the new rate applied.
+            </p>
+            <div className="mt-4">
+              <RateCardEditor bidId={job.id} items={data.rateItems} embedded />
+            </div>
+          </div>
+        </details>
+      ) : (
+        <section id="rate-card" className={`${cardClass("scroll-mt-24 px-4 py-5 sm:px-5")}`}>
+          <h2 className="text-lg font-semibold tracking-tight">Rate card</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+            {data.rateItems.length} saved {data.rateItems.length === 1 ? "rate" : "rates"}. Changing a rate does not change a price already on this quote. Use Confirm reprice when you want the new rate applied.
+          </p>
+          <div className="mt-4">
+            <RateCardEditor bidId={job.id} items={data.rateItems} embedded />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

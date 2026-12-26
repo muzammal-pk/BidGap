@@ -73,7 +73,7 @@ async function completeIntelligence(
       nextActions: [
         "Review every added, removed, and uncertain line.",
         "Clarify missing quantities with the GC.",
-        "Apply accepted changes yourself in the job workspace.",
+        "Apply only the confirmed changes. Unresolved work stays unwritten.",
         "Do not send or approve a quote from this draft.",
       ],
       note: "This proposal is not saved, approved, published, or sent.",

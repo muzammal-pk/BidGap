@@ -4,8 +4,8 @@ const buttonBase =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-200 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60";
 
 const buttonVariants = {
-  primary: "bg-brand text-white hover:bg-brand-strong",
-  secondary: "border border-border bg-card text-foreground hover:bg-muted",
+  primary: "bg-brand text-white shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_8px_18px_-12px_rgba(30,58,138,0.7)] hover:bg-brand-strong",
+  secondary: "border border-border bg-card text-foreground hover:border-brand/30 hover:bg-muted",
   ghost: "text-brand hover:bg-muted",
 } as const;
 
@@ -14,7 +14,7 @@ export function buttonClass(variant: keyof typeof buttonVariants = "primary", bl
 }
 
 export function cardClass(className = "") {
-  return `rounded-xl border border-border bg-card text-card-foreground shadow-[0_1px_2px_rgba(15,39,68,0.05),0_12px_28px_-18px_rgba(15,39,68,0.22)] ${className}`;
+  return `rounded-2xl border border-border/90 bg-card text-card-foreground shadow-[0_1px_1px_rgba(12,27,46,0.04),0_16px_32px_-24px_rgba(12,27,46,0.28)] ${className}`;
 }
 
 export function inputClass(className = "") {

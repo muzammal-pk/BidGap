@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/app/components/logo-mark";
+import { SignOutButton } from "@/app/components/sign-out-button";
 
 export function AppShell({
   active,
@@ -25,8 +26,8 @@ export function AppShell({
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white px-6">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
@@ -58,7 +59,10 @@ export function AppShell({
               </nav>
             )}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {signedIn ? <SignOutButton /> : null}
+          </div>
         </div>
       </header>
       <div id="content">{children}</div>

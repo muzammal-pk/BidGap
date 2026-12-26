@@ -223,6 +223,28 @@ describe("ai-2.1 intelligence quality", { concurrency: false }, () => {
     assert.deepEqual(await readLines(ownerBid), beforeLines);
   });
 
+  test("interior wall paint matches the same-unit saved rate, not the door", async () => {
+    const cardId = await cardWithDoor(owner.userId);
+    const bidId = await bid(owner.userId, cardId);
+    await line(bidId, "walls", "Living room walls", 420, "sqft", 85, 170, 35700, 71400);
+    const result = await withAgentAnalysis(
+      owner,
+      { bidId, scopeText: "Add interior wall paint, 40 sqft" },
+      (execution) => calculatePriceImpact(execution),
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok || !result.value.ok) return;
+    const added = result.value.lines.find((line) => line.effect === "added" || line.effect === "unpriced");
+    assert.ok(added);
+    assert.equal(added?.effect, "added");
+    assert.equal(added?.description, "interior wall paint");
+    assert.equal(added?.quantity, 40);
+    assert.equal(added?.unit, "sqft");
+    assert.equal(added?.unitSellCents, 170);
+    assert.equal(added?.lineSellCents, 6800);
+    assert.notEqual(added?.unitSellCents, 9500);
+  });
+
   test("garage wall prose is not priced from an unrelated door rate", async () => {
     const result = await withAgentAnalysis(
       owner,
@@ -313,6 +335,20 @@ async function card(userId: string): Promise<string> {
     });
     if (row.error) throw new Error("The isolated rate was not created.");
   }
+  return id;
+}
+
+async function cardWithDoor(userId: string): Promise<string> {
+  const id = await card(userId);
+  const door = await admin.from("rate_card_items").insert({
+    id: randomUUID(),
+    rate_card_id: id,
+    task_name: "Interior door, one side",
+    unit_label: "each",
+    unit_cost_cents: 4500,
+    unit_sell_cents: 9500,
+  });
+  if (door.error) throw new Error("The isolated door rate was not created.");
   return id;
 }
 

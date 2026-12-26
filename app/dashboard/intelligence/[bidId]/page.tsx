@@ -8,8 +8,8 @@ import { loadOwnerJob } from "@/app/lib/owner-job";
 import { readSession } from "@/app/lib/session";
 
 export const metadata: Metadata = {
-  title: "BidGap — Analyze job",
-  description: "Review a GC scope-change note and a private revision draft.",
+  title: "BidGap — Scope review",
+  description: "Review a GC scope-change note. Prices come from the saved rate card. No live model is called.",
 };
 
 export default async function IntelligenceJobPage({ params }: { params: Promise<{ bidId: string }> }) {
@@ -27,22 +27,25 @@ export default async function IntelligenceJobPage({ params }: { params: Promise<
           {job.signedOut ? "Sign in to analyze a job." : "This saved bid is not available on your account."}
         </p>
         <Link href="/dashboard/intelligence" className={`${buttonClass()} mt-4`}>
-          Back to Intelligence Agent
+          Back to scope review
         </Link>
       </section>
     );
   }
 
+  const current = job.data.revision2;
+
   return (
-    <div className="flex flex-col gap-4">
-      <Link href="/dashboard/intelligence" className="text-sm font-medium text-brand underline-offset-4 hover:underline">
-        Back to Intelligence Agent
-      </Link>
-      <IntelligenceAgent
-        bidId={job.data.revision2.id}
-        projectName={job.data.revision2.project_name}
-        clientName={job.data.revision2.client_name}
-      />
-    </div>
+    <IntelligenceAgent
+      bidId={current.id}
+      projectName={current.project_name}
+      clientName={current.client_name}
+      revision={current.revision}
+      estimateOnly={job.data.estimateOnly === true}
+      status={current.status}
+      approvalStatus={current.approval_status ?? null}
+      createdAt={current.created_at ?? null}
+      sellTotalCents={current.sell_total_cents}
+    />
   );
 }

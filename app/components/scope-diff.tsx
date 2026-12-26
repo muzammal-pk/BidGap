@@ -39,7 +39,7 @@ export function ScopeDiff({
   const unchanged = rows.filter((row) => row.tone === "unchanged");
 
   return (
-    <section aria-label="Revision comparison" className="flex flex-col gap-4">
+    <section aria-label="Revision comparison" className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-foreground">What changed</h2>
@@ -102,14 +102,14 @@ function ChangeRow({ row, hideCost }: { row: DiffRow; hideCost: boolean }) {
             ? `${row.leftQty} to ${row.rightQty}`
             : "Quantity changed";
   return (
-    <li className={`border-b border-l-4 border-border px-5 py-4 last:border-b-0 ${EDGE[row.tone]}`}>
+    <li className={`border-b border-l-4 border-border px-5 py-2.5 last:border-b-0 ${EDGE[row.tone]}`}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className={`font-semibold ${row.tone === "removed" ? "line-through decoration-status-removed" : ""}`}>{row.description}</p>
           <p className="mt-1 text-sm text-muted-foreground">{movement}</p>
           {row.previousDescription ? <p className="mt-1 text-sm text-muted-foreground">Description was “{row.previousDescription}”.</p> : null}
           <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-            {row.tone === "removed" ? (row.leftSell ?? "Not priced") : (row.rightSell ?? "Needs a rate")}
+            {row.tone === "removed" ? (row.leftSell ?? "Not priced") : (row.rightSell ?? "Needs a match")}
             {!hideCost && row.tone !== "removed" && row.rightCost ? ` · ${row.rightCost}` : ""}
             {!hideCost && row.tone === "removed" && row.leftCost ? ` · ${row.leftCost}` : ""}
           </p>

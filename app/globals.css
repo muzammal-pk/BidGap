@@ -5,8 +5,8 @@
   --bidgap-on-primary: #ffffff;
   --bidgap-accent: #ea580c;
   --bidgap-on-accent: #000000;
-  --bidgap-background: #f1f5f9;
-  --bidgap-foreground: #1e293b;
+  --bidgap-background: #eef2f6;
+  --bidgap-foreground: #122033;
   --bidgap-card: #ffffff;
   --bidgap-card-foreground: #1e293b;
   --bidgap-muted: #e9eff8;
@@ -32,16 +32,17 @@
   --bidgap-status-removed: #e11d48;
   --bidgap-brand: #1e3a8a;
   --bidgap-brand-strong: #172554;
-  --bidgap-navy: #0f2744;
+  --bidgap-navy: #0c1b2e;
   --bidgap-on-navy: #f8fafc;
-  --bidgap-navy-muted: #cbd5e1;
+  --bidgap-navy-muted: #b7c4d4;
   --bidgap-success: #047857;
   --bidgap-success-bg: #ecfdf5;
   --bidgap-warning-fg: #9a3412;
   --bidgap-warning-bg: #fff7ed;
   --bidgap-danger-fg: #991b1b;
   --bidgap-danger-bg: #fef2f2;
-  --bidgap-canvas: #f4f7fb;
+  --bidgap-canvas: #f3f6f9;
+  --bidgap-sidebar-line: rgba(255, 255, 255, 0.08);
 }
 
 @theme inline {
@@ -88,6 +89,7 @@
   --color-danger-fg: var(--bidgap-danger-fg);
   --color-danger-bg: var(--bidgap-danger-bg);
   --color-canvas: var(--bidgap-canvas);
+  --color-sidebar-line: var(--bidgap-sidebar-line);
 }
 
 html,

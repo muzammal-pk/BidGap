@@ -21,13 +21,19 @@ flowchart LR
   Admin --> DB["Postgres<br/>RLS bypassed"]
   Anon --> DB
   DB --> View["gc_bid_view<br/>security_invoker"]
-  Painter["Signed-in painter"] --> Own["GET /b/bidId<br/>user JWT"]
-  Own --> DB
+  Painter["Signed-in painter"] --> Dash["Dashboard, jobs,<br/>estimates, rate card"]
+  Dash --> DB
+  Painter --> Intel["Intelligence<br/>private draft review"]
+  Intel --> DB
 ```
 
-The painter page prices the revision with Postgres full-text search, then trigram `word_similarity` above the measured cutoff 0.14. Revision 1 and revision 2 sit on one aligned comparison, with a delta pill on every line. **Preview GC view** hides cost and profit on that screen. **Paste GC message** turns a contractor note into quantity changes, removals, and added lines, then calls `price_gap`. The rate card editor saves unit cost and sell; **Add primer coat — $0.45 / $0.95** makes “Primer coat entry” a full-text match. **Reset demo** restores the four seed tasks and clears approval.
+The public judge path is `/` and `/quote/oak-street-rev-2`. Sign-in is optional. The Oak Street demo needs no account.
 
-The quote page reads `gc_bid_view` with the publishable key and no session. A signed-out select of `unit_cost_cents` is refused with `42501`. **Approve revision** calls `approve_shared_bid`, which updates only approval status and name for that `share_slug`. `anon` has no `UPDATE` on `bids`, and a signed-out call to the function is `42501`. **Save as my rate card** copies the demo onto the signed-in user. That copy is `is_demo = false`, gets a new share slug, and opens on `/b/[bidId]` with that user’s JWT. `/dashboard` lists those jobs, quoted revenue, average margin, and a form for a new job or revision.
+A signed-out judge lands on the Oak Street demo at `/`. Revision 2 starts unpriced. **Price the Gap** matches the new lines to the saved rate card and writes the client total. **Open GC Link** opens `/quote/oak-street-rev-2`. That page shows sell prices only. A signed-out select of `unit_cost_cents` is refused with `42501`. **Reset** restores the unpriced demo snapshot and does not change saved account jobs.
+
+Sign-in uses email and password. After sign-in, `/dashboard` shows overview totals, jobs, estimates, the rate card, and scope review. Scope review is a deterministic private draft of a GC note. Prices come from the saved rate card, and no live model is called. The contractor confirms the draft. Confirmed added, removed, and quantity changes can be written to that owned job. Unresolved work is shown and not written. **Sign out** ends the Amplify session and returns to `/`.
+
+The painter page prices the revision with Postgres full-text search, then trigram `word_similarity` above the measured cutoff 0.14. Revision 1 and revision 2 sit on one aligned comparison. The quote page reads `gc_bid_view` with the publishable key and no session. **Record acknowledgement** calls `approve_shared_bid`, which updates only approval status and name for that `share_slug`. `anon` has no `UPDATE` on `bids`. **Save to my account** copies the demo onto the signed-in user. That copy is `is_demo = false`, gets a new share slug, and opens on `/b/[bidId]`.
 
 ## Local setup
 
@@ -36,13 +42,20 @@ Requirements: Node.js 22 or newer, Docker running, and the AWS CLI with `aws amp
 ```bash
 npm ci
 aws amplifygen3 local init --type fullstack
-aws amplifygen3 local migration apply
 aws amplifygen3 local run
 ```
 
-`local init` was run once, without `--force`, after the Next.js app existed. `local run` starts Postgres, Auth, and the Next.js dev server, and injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Open http://localhost:3000. Do not put a service-role credential in the browser. Copy `.env.example` only as a reminder of those two names. Real values stay uncommitted.
+`local init` is a one-time step for a new checkout. `local run` starts Postgres, Auth, applies pending migrations, and starts the Next.js dev server. It injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Open http://localhost:3000. Leave `BIDGAP_AGENT_PROVIDER` unset, or set it to `mock`. Do not put a service-role credential in the browser. Copy `.env.example` only as a reminder of the two backend names. Real values stay uncommitted.
 
-`npm run build` checks the app without a production deploy.
+Useful local checks:
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+`npm test` needs the local backend. The local analysis cap is 40 runs per user and 400 runs per account each UTC day.
 
 ## Live URL
 

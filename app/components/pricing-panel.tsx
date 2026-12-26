@@ -8,9 +8,19 @@ import { Alert, Badge, EmptyState, buttonClass, cardClass, inputClass } from "@/
 import { formatCents } from "@/app/lib/money";
 import type { LineRow, MatchMethod } from "@/app/lib/oak-street";
 
-export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[] }) {
+export function PricingPanel({
+  bidId,
+  lines,
+  previousLines = [],
+}: {
+  bidId: string;
+  lines: LineRow[];
+  previousLines?: LineRow[];
+}) {
   const quoted = lines.filter((line) => line.line_sell_cents !== null && line.line_cost_cents !== null);
   const open = lines.filter((line) => line.line_sell_cents === null || line.line_cost_cents === null);
+  const carriedOpen = open.filter((line) => keepsLastQuotedPrice(line, previousLines));
+  const matchOpen = open.filter((line) => !keepsLastQuotedPrice(line, previousLines));
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [preview, previewAction] = useActionState(previewReprice, null);
@@ -21,42 +31,64 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
   }
 
   return (
-    <section className={cardClass("px-4 py-5 sm:px-5")} aria-labelledby="pricing-heading">
-      <h2 id="pricing-heading" className="text-base font-semibold">Line pricing</h2>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-        {quoted.length} priced · {open.length} {open.length === 1 ? "needs a rate" : "need a rate"}. Saving a quantity keeps the quoted unit price. A reprice changes a price only after you confirm it.
-      </p>
+    <section className={cardClass("overflow-hidden")} aria-labelledby="pricing-heading">
+      <div className="px-4 py-5 sm:px-5">
+        <h2 id="pricing-heading" className="text-lg font-semibold tracking-tight">Line pricing</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
+          {open.length === 0
+            ? `${quoted.length} priced. Saving a quantity keeps the quoted unit price. A reprice changes a price only after you confirm it.`
+            : `${quoted.length} priced · ${carriedOpen.length} will keep the last quoted price · ${matchOpen.length} ${matchOpen.length === 1 ? "needs a match" : "need a match"}. Saving a quantity keeps the quoted unit price. A reprice changes a price only after you confirm it.`}
+        </p>
+      </div>
       {lines.length === 0 ? (
-        <div className="mt-4">
+        <div className="px-4 pb-5 sm:px-5">
           <EmptyState title="No scope lines yet">Add the rooms or surfaces the client asked you to paint. Each line stays unpriced until a rate matches or you enter a price.</EmptyState>
         </div>
       ) : (
-        <ul className="mt-2 divide-y divide-border">
+        <ul>
+          <li className="hidden grid-cols-[minmax(0,1.4fr)_6.5rem_7rem_7rem_7.5rem_7.5rem_auto] gap-3 border-y border-border bg-muted/50 px-5 py-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase xl:grid">
+            <span>Scope</span>
+            <span>Qty</span>
+            <span>Cost</span>
+            <span>Client</span>
+            <span>Line total</span>
+            <span>Profit</span>
+            <span className="text-right">Actions</span>
+          </li>
           {lines.map((line) => {
             const ready = line.line_sell_cents !== null && line.line_cost_cents !== null;
+            const carried = !ready && keepsLastQuotedPrice(line, previousLines);
             const profit = ready ? line.line_sell_cents! - line.line_cost_cents! : null;
             const openEditor = editing === line.id;
             return (
-              <li key={line.id} className="py-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <li key={line.id} className="border-b border-border px-4 py-4 last:border-0 sm:px-5">
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.4fr)_6.5rem_7rem_7rem_7.5rem_7.5rem_auto] xl:items-center">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">{line.description}</p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground tabular-nums">
-                      {formatQty(line.quantity)} {line.unit_label}
-                      {" · "}Private cost {formatCents(line.unit_cost_cents)}
-                      {" · "}Client price {formatCents(line.unit_sell_cents)}
-                      {" · "}Line total {formatCents(line.line_sell_cents)}
-                      {profit === null ? "" : (
-                        <>
-                          {" · "}
-                          <span className="font-medium text-success">Profit {formatCents(profit)}</span>
-                        </>
-                      )}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">{matchLabel(line.match_method, ready)} · {ready ? "Ready to send" : "Unpriced"}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{matchLabel(line.match_method, ready, carried)} · {ready ? "Ready to send" : "Unpriced"}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone={ready ? "priced" : "pending"}>{ready ? "Priced" : "Needs a rate"}</Badge>
+                  <p className="text-sm tabular-nums">
+                    <span className="mr-2 text-xs font-medium tracking-wide text-muted-foreground uppercase xl:hidden">Qty</span>
+                    {formatQty(line.quantity)} {line.unit_label}
+                  </p>
+                  <p className="text-sm tabular-nums">
+                    <span className="mr-2 text-xs font-medium tracking-wide text-muted-foreground uppercase xl:hidden">Cost</span>
+                    {formatCents(line.unit_cost_cents)}
+                  </p>
+                  <p className="text-sm tabular-nums">
+                    <span className="mr-2 text-xs font-medium tracking-wide text-muted-foreground uppercase xl:hidden">Client</span>
+                    {formatCents(line.unit_sell_cents)}
+                  </p>
+                  <p className="text-sm font-semibold tabular-nums">
+                    <span className="mr-2 text-xs font-medium tracking-wide text-muted-foreground uppercase xl:hidden">Line total</span>
+                    {formatCents(line.line_sell_cents)}
+                  </p>
+                  <p className="text-sm">
+                    <span className="mr-2 text-xs font-medium tracking-wide text-muted-foreground uppercase xl:hidden">Profit</span>
+                    {profit === null ? <span className="text-muted-foreground">—</span> : <span className="font-semibold text-success tabular-nums">{formatCents(profit)}</span>}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+                    <Badge tone={ready ? "priced" : "pending"}>{ready ? "Priced" : carried ? "Keeps last price" : "Needs a match"}</Badge>
                     <button
                       type="button"
                       className={buttonClass("ghost")}
@@ -82,6 +114,7 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
           })}
         </ul>
       )}
+      <div className="px-4 pb-5 sm:px-5">
       {quoted.length > 0 ? (
         <div className="mt-4 flex flex-col gap-3">
           <p className="text-sm leading-6 text-muted-foreground">Select the lines you want to reprice, preview the new numbers, then confirm. Other quoted prices stay as they are.</p>
@@ -111,12 +144,17 @@ export function PricingPanel({ bidId, lines }: { bidId: string; lines: LineRow[]
       ) : (
         <p className="mt-3 min-h-5" aria-live="polite" />
       )}
+      </div>
     </section>
   );
 }
 
-function matchLabel(method: MatchMethod | null, ready: boolean): string {
-  if (!ready || method === null) return "No matching rate";
+function keepsLastQuotedPrice(line: LineRow, previousLines: LineRow[]): boolean {
+  return previousLines.some((item) => item.line_key === line.line_key);
+}
+
+function matchLabel(method: MatchMethod | null, ready: boolean, carried: boolean): string {
+  if (!ready) return carried ? "Will keep the last quoted price" : "Needs a match";
   if (method === "manual") return "Entered by you";
   if (method === "carry") return "Kept from the last quote";
   return "Matched your rate card";

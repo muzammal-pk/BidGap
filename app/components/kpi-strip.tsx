@@ -28,9 +28,10 @@ export function KpiStrip({
       : `${signedCents(figures.sellDelta)} compared with the previous revision.`;
 
   return (
-    <section aria-label="Job totals" className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="px-6 py-6 sm:px-8 sm:py-8">
-        <h2 className="text-sm font-medium text-brand">Client quotation</h2>
+    <section aria-label="Job totals" className={`${cardClass("relative overflow-hidden")}`}>
+      <div className="absolute inset-y-0 left-0 w-1 bg-success" aria-hidden="true" />
+      <div className="px-6 py-6 sm:px-8 sm:py-7">
+        <h2 className="text-sm font-medium text-muted-foreground">Client quotation</h2>
         <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">{figures.priced ? formatCents(sell) : "—"}</p>
         <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground tabular-nums">{movement}</p>
       </div>

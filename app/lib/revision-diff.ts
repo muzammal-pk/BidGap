@@ -60,7 +60,7 @@ function row(
     leftSell: money(before?.line_sell_cents ?? null),
     leftCost: before?.line_cost_cents == null ? null : `Cost ${formatCents(before.line_cost_cents)}`,
     rightQty: after ? `${formatQuantity(after.quantity)} ${after.unit_label}` : null,
-    rightSell: after ? (money(after.line_sell_cents) ?? "Needs a rate") : null,
+    rightSell: after ? (money(after.line_sell_cents) ?? unpricedLabel(before)) : null,
     rightCost: after?.line_cost_cents == null ? null : `Cost ${formatCents(after.line_cost_cents)}`,
     pill,
     tone,
@@ -73,7 +73,11 @@ function removedPill(line: LineRow): string {
 }
 
 function addedPill(line: LineRow): string {
-  return line.line_sell_cents == null ? "NEEDS A RATE" : `ADDED · ${signedCents(line.line_sell_cents)}`;
+  return line.line_sell_cents == null ? "NEEDS A MATCH" : `ADDED · ${signedCents(line.line_sell_cents)}`;
+}
+
+function unpricedLabel(before: LineRow | null): string {
+  return before ? "Will keep the last quoted price" : "Needs a match";
 }
 
 function changedPill(before: LineRow, after: LineRow): string {

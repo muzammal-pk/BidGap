@@ -21,10 +21,11 @@ export default async function NewEstimatePage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header>
-        <Link href="/dashboard/estimates" className="text-sm font-medium text-brand underline-offset-4 hover:underline">
+        <Link href="/dashboard/estimates" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-4 hover:underline">
           Back to Estimates
         </Link>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">New estimate</h1>
+        <p className="mt-2 text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">New estimate</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">New estimate</h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">Project details, scope, then a review. This creates the original estimate only.</p>
       </header>
       <JobCreator hasRateCard={hasRateCard} />

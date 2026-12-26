@@ -255,7 +255,7 @@ export async function evaluateBidRisks(execution: AgentExecution): Promise<RiskR
       findings.push({ code: "ambiguous_unit", message: `“${line.description}” uses a unit BidGap does not price.` });
     }
     if (line.line_sell_cents === null || line.line_cost_cents === null) {
-      const rate = await matchRate(execution, loaded.data.revision2.rate_card_id, line.description);
+      const rate = await matchRate(execution, loaded.data.revision2.rate_card_id, line.description, line.unit_label);
       if (!rate.ok) return rate;
       findings.push(
         rate.item
@@ -449,7 +449,7 @@ async function previewAddition(
   if (!validQuantity(op.quantity) || !UNITS.has(op.unit)) {
     return blankAdd(op, "unpriced");
   }
-  const rate = await matchRate(execution, cardId, op.description);
+  const rate = await matchRate(execution, cardId, op.description, op.unit);
   if (!rate.ok) return rate;
   if (!rate.item || rate.item.unit_label !== op.unit || !reliableRateMatch(op.description, rate.item.task_name)) {
     return blankAdd(op, "unpriced");
@@ -542,6 +542,7 @@ async function matchRate(
   execution: AgentExecution,
   cardId: string,
   phrase: string,
+  unit?: string,
 ): Promise<{ ok: true; item: RateItem | null } | ToolFailure> {
   const authorized = await authorizeRateCard(execution, cardId);
   if (!authorized.ok) return authorized;
@@ -557,6 +558,44 @@ async function matchRate(
     .eq("rate_card_id", cardId)
     .maybeSingle();
   if (item.error) return { ok: false, code: "unavailable", message: "The rate card could not be read." };
-  if (!item.data) return { ok: true, item: null };
-  return { ok: true, item: item.data as RateItem };
+  const first = (item.data as RateItem | null) ?? null;
+  if (!unit) return { ok: true, item: first };
+  if (first && first.unit_label === unit && reliableRateMatch(phrase, first.task_name)) {
+    return { ok: true, item: first };
+  }
+  return bestSameUnitRate(execution, cardId, phrase, unit);
+}
+
+async function bestSameUnitRate(
+  execution: AgentExecution,
+  cardId: string,
+  phrase: string,
+  unit: string,
+): Promise<{ ok: true; item: RateItem | null } | ToolFailure> {
+  const items = await execution.session.client
+    .from("rate_card_items")
+    .select(RATE_COLUMNS)
+    .eq("rate_card_id", cardId)
+    .eq("unit_label", unit);
+  if (items.error) return { ok: false, code: "unavailable", message: "The rate card could not be read." };
+  let winner: RateItem | null = null;
+  let best = 0;
+  for (const row of (items.data ?? []) as RateItem[]) {
+    if (!reliableRateMatch(phrase, row.task_name)) continue;
+    const score = sameUnitScore(phrase, row.task_name);
+    if (score > best) {
+      best = score;
+      winner = row;
+    }
+  }
+  return { ok: true, item: winner };
+}
+
+function sameUnitScore(phrase: string, taskName: string): number {
+  const left = normalizeRate(phrase);
+  const right = normalizeRate(taskName);
+  if (!left || !right) return 0;
+  if (left === right) return 100;
+  if (left.includes(right) || right.includes(left)) return 80;
+  return 10;
 }

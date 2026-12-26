@@ -203,9 +203,9 @@ describe("agent security", { concurrency: false }, () => {
     assert.equal(await userCount(owner.userId), beforeCount);
   });
 
-  test("the user limit stops at 15 and a denial does not increment", async () => {
+  test("the user limit stops at 40 and a denial does not increment", async () => {
     await resetAccount(0);
-    for (let index = 0; index < 15; index += 1) {
+    for (let index = 0; index < 40; index += 1) {
       const reserved = await reserveAgentRun("ai1-cap-user");
       assert.equal(reserved.ok, true);
     }
@@ -215,12 +215,12 @@ describe("agent security", { concurrency: false }, () => {
     if (denied.ok) return;
     assert.equal(denied.code, "limit");
     assert.equal(denied.userRemaining, 0);
-    assert.equal(await userCount("ai1-cap-user"), 15);
+    assert.equal(await userCount("ai1-cap-user"), 40);
     assert.equal(await accountCount(), accountAtCap);
   });
 
-  test("the application limit stops at 40 without incrementing either counter", async () => {
-    await resetAccount(40);
+  test("the application limit stops at 400 without incrementing either counter", async () => {
+    await resetAccount(400);
     await setUser("ai1-cap-account", 0);
     const denied = await reserveAgentRun("ai1-cap-account");
     assert.equal(denied.ok, false);
@@ -228,20 +228,20 @@ describe("agent security", { concurrency: false }, () => {
     assert.equal(denied.code, "limit");
     assert.equal(denied.accountRemaining, 0);
     assert.equal(await userCount("ai1-cap-account"), 0);
-    assert.equal(await accountCount(), 40);
+    assert.equal(await accountCount(), 400);
   });
 
   test("both limits exhausted change neither counter", async () => {
-    await resetAccount(40);
-    await setUser("ai1-both-caps", 15);
+    await resetAccount(400);
+    await setUser("ai1-both-caps", 40);
     const denied = await reserveAgentRun("ai1-both-caps");
     assert.equal(denied.ok, false);
     if (denied.ok) return;
     assert.equal(denied.code, "limit");
     assert.equal(denied.userRemaining, 0);
     assert.equal(denied.accountRemaining, 0);
-    assert.equal(await userCount("ai1-both-caps"), 15);
-    assert.equal(await accountCount(), 40);
+    assert.equal(await userCount("ai1-both-caps"), 40);
+    assert.equal(await accountCount(), 400);
   });
 
   test("an invalid reservation fails closed", async () => {
@@ -271,18 +271,18 @@ describe("agent security", { concurrency: false }, () => {
 
   test("concurrent reservations cannot pass either limit", async () => {
     await resetAccount(10);
-    await setUser("ai1-race-user", 14);
+    await setUser("ai1-race-user", 39);
     const pair = await Promise.all([reserveAgentRun("ai1-race-user"), reserveAgentRun("ai1-race-user")]);
     assert.equal(pair.filter((item) => item.ok).length, 1);
-    assert.equal(await userCount("ai1-race-user"), 15);
+    assert.equal(await userCount("ai1-race-user"), 40);
     assert.equal(await accountCount(), 11);
 
     await setUser("ai1-fail-user", 12);
-    await resetAccount(38);
+    await resetAccount(398);
     const burst = await Promise.all(Array.from({ length: 8 }, () => reserveAgentRun("ai1-fail-user")));
     assert.equal(burst.filter((item) => item.ok).length, 2);
     assert.equal(await userCount("ai1-fail-user"), 14);
-    assert.equal(await accountCount(), 40);
+    assert.equal(await accountCount(), 400);
   });
 
   test("internal tool calls consume one run", async () => {

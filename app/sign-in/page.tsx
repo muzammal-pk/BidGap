@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClass } from "@/app/components/design";
 import { LogoMark } from "@/app/components/logo-mark";
+import { SignOutButton } from "@/app/components/sign-out-button";
 import { readSession } from "@/app/lib/session";
 import { SignInForm } from "@/app/sign-in/sign-in-form";
 
@@ -34,9 +35,12 @@ export default async function SignInPage({
             <LogoMark className="size-7" />
             BidGap
           </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-4 hover:underline">
-            Back to BidGap
-          </Link>
+          <div className="flex items-center gap-3">
+            {session ? <SignOutButton /> : null}
+            <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-4 hover:underline">
+              Back to BidGap
+            </Link>
+          </div>
         </div>
       </header>
       <main id="content" className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:py-14">
@@ -46,6 +50,7 @@ export default async function SignInPage({
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
             BidGap turns a scope into a client quotation. Your cost and profit stay on your account. The share link shows the quotation only.
           </p>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">The Oak Street demo needs no account.</p>
           <ol className="mt-6 flex max-w-xl flex-col gap-3 text-sm leading-6">
             <li><span className="font-semibold">1. Set your rates.</span> Sample painting rates, a blank card, or prices you type.</li>
             <li><span className="font-semibold">2. Create an estimate.</span> Unmatched lines stay unpriced until you enter a price.</li>
@@ -59,9 +64,12 @@ export default async function SignInPage({
               <p className="text-sm leading-6 text-muted-foreground">
                 {session.email ? `Continue with ${session.email}.` : "Continue to the jobs on this account."}
               </p>
-              <Link href={next === "rates" ? "/dashboard/rates" : "/dashboard"} className={`${buttonClass()} w-fit`}>
-                Go to your jobs
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={next === "rates" ? "/dashboard/rates" : "/dashboard"} className={`${buttonClass()} w-fit`}>
+                  Go to your jobs
+                </Link>
+                <SignOutButton tone="inline" />
+              </div>
             </div>
           ) : (
             <>

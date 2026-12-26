@@ -7,6 +7,11 @@ Add closet ceiling touchup, 40 sqft
 Thanks,
 Mara`;
 
+export const SCOPE_REVIEW_SAMPLE = `Living room walls to 540 sqft
+Remove the hall walls
+Add interior wall paint, 40 sqft
+Repaint the hallway`;
+
 export type KnownLine = {
   lineKey: string;
   description: string;

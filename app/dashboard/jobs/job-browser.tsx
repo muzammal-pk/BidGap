@@ -1,9 +1,10 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { cardClass, inputClass } from "@/app/components/design";
+import { inputClass } from "@/app/components/design";
 import { jobMatchesStatus, type JobRow } from "@/app/dashboard/load-jobs";
-import { ProjectRow } from "@/app/dashboard/project-row";
+import { RecordList } from "@/app/dashboard/record-list";
 
 const FILTERS = [
   { id: "all", label: "All statuses" },
@@ -26,36 +27,49 @@ export function JobBrowser({ jobs }: { jobs: JobRow[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
           Search
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Project or client"
-            className={inputClass("font-normal")}
-          />
+          <span className="relative">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Project or client"
+              className={inputClass("pl-10 font-normal")}
+            />
+          </span>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium sm:w-48">
-          Status
-          <select value={status} onChange={(event) => setStatus(event.target.value as (typeof FILTERS)[number]["id"])} className={inputClass("font-normal")}>
-            {FILTERS.map((filter) => (
-              <option key={filter.id} value={filter.id}>
-                {filter.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="min-w-0">
+          <legend className="text-sm font-medium">Status</legend>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {FILTERS.map((filter) => {
+              const selected = status === filter.id;
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setStatus(filter.id)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                    selected ? "bg-brand text-white" : "border border-border bg-card text-foreground hover:border-brand/30 hover:bg-muted"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
       </div>
-      {visible.length === 0 ? (
-        <p className="rounded-xl border border-border bg-card px-5 py-8 text-sm leading-6 text-muted-foreground">No projects match that search.</p>
-      ) : (
-        <ul className={cardClass("overflow-hidden")}>
-          {visible.map((job) => (
-            <ProjectRow key={job.id} bid={job} />
-          ))}
-        </ul>
-      )}
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {visible.length === 1 ? "1 job matches" : `${visible.length} jobs match`}
+      </p>
+      <RecordList
+        records={visible}
+        emptyTitle="No projects match that search"
+        emptyBody="Try another project name, client, or status. The full job list stays on this account."
+      />
     </div>
   );
 }
