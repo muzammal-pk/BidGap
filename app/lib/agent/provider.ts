@@ -16,6 +16,11 @@ export type ProviderFailure = {
 
 const PROMPT_LIMIT = 4000;
 const RESPONSE_LIMIT = 2000;
+export const NOVA_MICRO_MODEL_ID = "amazon.nova-micro-v1:0";
+export const NOVA_MICRO_MAX_INPUT_CHARS = 4000;
+export const NOVA_MICRO_MAX_OUTPUT_TOKENS = 800;
+export const NOVA_MICRO_TIMEOUT_MS = 8000;
+export const NOVA_MICRO_MAX_RETRIES = 1;
 
 export function selectedProviderMode(): ProviderMode {
   return process.env.BIDGAP_AGENT_PROVIDER === "bedrock" ? "bedrock" : "mock";

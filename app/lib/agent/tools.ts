@@ -5,6 +5,7 @@ import { RATE_COLUMNS } from "@/app/lib/bid-columns";
 import { marginPercent } from "@/app/lib/money";
 import { loadOwnedJob, type OwnedJobResult } from "@/app/lib/owned-job";
 import type { LineRow, OakStreet, RateItem } from "@/app/lib/oak-street";
+import { interpretScope, pricingOpsFromScope, type CurrentLine } from "@/app/lib/agent/interpret-scope";
 import { parseGcMessage, type GcOp, type KnownLine } from "@/app/lib/parse-gc-message";
 import { buildRows, type DiffRow } from "@/app/lib/revision-diff";
 
@@ -179,7 +180,10 @@ export async function calculatePriceImpact(execution: AgentExecution): Promise<P
   const authorized = await authorizeRateCard(execution, job.revision2.rate_card_id);
   if (!authorized.ok) return authorized;
   const current = job.lines2;
-  const parsed = parseGcMessage(execution.scopeText, knownLines(job));
+  const parsed = mergePricingOps(
+    parseGcMessage(execution.scopeText, knownLines(job)),
+    pricingOpsFromScope(execution.scopeText, knownLines(job), currentLines(current), []),
+  );
   const removed = new Set(parsed.filter((op) => op.kind === "remove").map((op) => op.lineKey));
   const quantities = new Map(parsed.filter((op) => op.kind === "quantity").map((op) => [op.lineKey, op]));
   const lines: PriceLine[] = [];
@@ -213,13 +217,22 @@ export async function analyzeScopeText(execution: AgentExecution): Promise<Scope
   const loaded = await owned(execution);
   if (!loaded.ok) return loaded;
   const known = knownLines(loaded.data);
-  const parsed = parseGcMessage(execution.scopeText, known);
+  const parsed = mergePricingOps(
+    parseGcMessage(execution.scopeText, known),
+    pricingOpsFromScope(
+      execution.scopeText,
+      known,
+      currentLines(loaded.data.lines2),
+      [],
+    ),
+  );
+  const interpreted = interpretScope(execution.scopeText, known, currentLines(loaded.data.lines2), []);
   return {
     ok: true,
     source: "deterministic-parser",
     modelUsed: false,
     parsed,
-    unresolved: unresolvedLines(execution.scopeText, known),
+    unresolved: uniqueLines([...unresolvedLines(execution.scopeText, known), ...interpreted.unresolved]),
   };
 }
 
@@ -333,6 +346,37 @@ function scopeLine(line: LineRow): ScopeLine {
   };
 }
 
+function currentLines(lines: LineRow[]): CurrentLine[] {
+  return lines.map((line) => ({
+    lineKey: line.line_key,
+    description: line.description,
+    quantity: line.quantity,
+    unit: line.unit_label,
+  }));
+}
+
+function mergePricingOps(parsed: GcOp[], interpreted: GcOp[]): GcOp[] {
+  const ops = [...parsed];
+  const seen = new Set(parsed.map(opKey));
+  for (const op of interpreted) {
+    const key = opKey(op);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    ops.push(op);
+  }
+  return ops;
+}
+
+function opKey(op: GcOp): string {
+  if (op.kind === "add") return `add:${op.description.toLowerCase()}`;
+  if (op.kind === "remove") return `remove:${op.lineKey}`;
+  return `qty:${op.lineKey}`;
+}
+
+function uniqueLines(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
 function knownLines(job: OakStreet): KnownLine[] {
   const seen = new Map<string, KnownLine>();
   for (const line of [...job.lines1, ...job.lines2]) {
@@ -407,7 +451,9 @@ async function previewAddition(
   }
   const rate = await matchRate(execution, cardId, op.description);
   if (!rate.ok) return rate;
-  if (!rate.item) return blankAdd(op, "unpriced");
+  if (!rate.item || rate.item.unit_label !== op.unit || !reliableRateMatch(op.description, rate.item.task_name)) {
+    return blankAdd(op, "unpriced");
+  }
   return {
     lineKey: "",
     description: op.description,
@@ -454,6 +500,25 @@ function sumLines(lines: PriceLine[]): MoneyView {
 
 function lineAmount(quantity: number, unitCents: number): number {
   return Math.round(quantity * unitCents);
+}
+
+function reliableRateMatch(phrase: string, taskName: string): boolean {
+  const left = normalizeRate(phrase);
+  const right = normalizeRate(taskName);
+  if (!left || !right) return false;
+  if (left === right || left.includes(right) || right.includes(left)) return true;
+  const generic = new Set(["paint", "painting", "wall", "walls", "work", "area", "same", "finish", "interior"]);
+  const words = [...new Set(left.split(" ").filter((word) => word.length >= 4 && !generic.has(word)))];
+  const rateWords = new Set(right.split(" ").filter((word) => word.length >= 4 && !generic.has(word)));
+  return words.some((word) => rateWords.has(word));
+}
+
+function normalizeRate(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function validQuantity(quantity: number): boolean {

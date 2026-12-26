@@ -45,7 +45,7 @@ export function IntelligenceAgent({
             placeholder="Living room walls to 540 sqft&#10;Remove the front door&#10;Add closet ceiling touchup, 40 sqft"
           />
           <p className="text-sm text-muted-foreground">
-            Recognized formats include “walls to 540 sqft”, “Remove …”, and “Add …, 40 sqft”. Missing quantities stay unresolved.
+            Paste the GC note as written. BidGap reads additions, removals, quantity changes, and missing measurements. Unclear work stays unresolved. Nothing is saved from this draft.
           </p>
           <AnalyzeButton />
           <StatusPanel state={state} />
@@ -158,7 +158,7 @@ function ResultView({
       <section className={cardClass("p-5")}>
         <h2 className="text-xl font-semibold">Detected scope changes</h2>
         {changed.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No confirmed scope change was parsed from the note.</p>
+          <p className="mt-2 text-sm text-muted-foreground">No actionable revision was identified. Existing scope stays unchanged until you edit the job.</p>
         ) : (
           <ul className="mt-4 flex flex-col gap-3">
             {changed.map((change, index) => (
@@ -315,7 +315,11 @@ function ChangeRow({ change }: { change: StructuredChange }) {
       </p>
       <p className="mt-1 text-sm">{change.newDescription ?? change.originalDescription}</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {change.quantity !== null && change.unit ? `${change.quantity} ${change.unit}` : "Quantity not confirmed"}
+        {change.changeType === "quantity" && change.previousQuantity !== null && change.previousQuantity !== undefined
+          ? `Saved ${change.previousQuantity} ${change.unit ?? ""} → ${change.quantity ?? "?"} ${change.unit ?? ""}`.trim()
+          : change.quantity !== null && change.unit
+            ? `${change.quantity} ${change.unit}`
+            : "Quantity not confirmed"}
         {change.matchedRateName ? ` · ${change.matchedRateName}` : ""}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{change.matchReason}</p>

@@ -4,6 +4,7 @@ import { loadOwnedJob, type JobSession } from "@/app/lib/owned-job";
 
 const BID_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const SCOPE_TEXT_LIMIT = 4000;
+export const ANALYSIS_TIMEOUT_MS = 15000;
 
 type Binding = {
   userId: string;
@@ -53,6 +54,9 @@ export async function withAgentAnalysis<T>(
     return { ok: false, code: "invalid", message: "That job reference is not valid." };
   }
   const scopeText = typeof input.scopeText === "string" ? input.scopeText : "";
+  if (typeof input.scopeText === "string" && scopeText.trim().length === 0) {
+    return { ok: false, code: "invalid", message: "Paste a GC note before analyzing." };
+  }
   if (scopeText.length > SCOPE_TEXT_LIMIT) {
     return { ok: false, code: "invalid", message: "Paste a GC note of at most 4,000 characters." };
   }
@@ -70,7 +74,7 @@ export async function withAgentAnalysis<T>(
 
   const execution = openExecution(session, bidId, scopeText);
   try {
-    const value = await run(execution);
+    const value = await withTimeout(run(execution), ANALYSIS_TIMEOUT_MS);
     return {
       ok: true,
       value,
@@ -95,6 +99,22 @@ function openExecution(session: JobSession, bidId: string, scopeText: string): A
 
 function closeExecution(execution: AgentExecution): void {
   live.delete(execution);
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 function failReservation(reserved: Extract<Reservation, { ok: false }>): AnalysisFailure {

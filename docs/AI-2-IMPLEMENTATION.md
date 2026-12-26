@@ -40,7 +40,7 @@ AI-2 then adds structured scope interpretation, money deltas, and review risks.
 
 Local development uses the deterministic mock provider. It is labeled as local analysis, not live AI.
 
-Amazon Nova Micro is the preferred later model. The Bedrock adapter is present and blocked. Live Bedrock calls are not authorized. A failed or blocked production provider does not fall back to a fake successful AI response.
+Amazon Nova Micro is the preferred later model. The Bedrock adapter is present and blocked. Live Bedrock calls are not authorized. A failed or blocked production provider does not fall back to a fake successful AI response. Readiness notes and the trial plan are in `docs/AI-2.1-STABILITY-AND-QA.md` and `docs/NOVA-MICRO-TRIAL-PLAN.md`.
 
 No Bedrock request, IAM change, or AWS resource was created for this checkpoint.
 
@@ -118,6 +118,7 @@ Build: `npm run build`
 - Non-persistent draft
 - Mock provider and blocked Bedrock adapter
 - AI-2 tests plus the AI-1 security suite
+- AI-2.1 stability, quality, and Nova Micro readiness work is recorded in `docs/AI-2.1-STABILITY-AND-QA.md`
 
 ## Blocked by approval gates
 
