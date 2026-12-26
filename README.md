@@ -10,32 +10,31 @@ A one-person painter keeps unit cost and unit sell in her head. A general contra
 
 ## How it works
 
-```mermaid
-flowchart LR
-  Judge["Judge browser<br/>no session"] --> Home["GET /"]
-  Home --> Sample["Load sample revision"]
-  Sample --> Demo["GET /demo"]
-  Demo --> Quote["GET /quote/oak-street-rev-2"]
-  Demo --> Admin["Server admin client<br/>service_role"]
-  Quote --> Anon["Server and browser<br/>publishable key only"]
-  Demo --> Action["Server actions<br/>price, reset, clone"]
-  Action --> Admin
-  Admin --> DB["Postgres<br/>RLS bypassed"]
-  Anon --> DB
-  DB --> View["gc_bid_view<br/>security_invoker"]
-  Painter["Signed-in painter"] --> Dash["Dashboard, jobs,<br/>estimates, rate card"]
-  Dash --> DB
-  Painter --> Intel["Scope review<br/>private draft review"]
-  Intel --> DB
-```
-
 The public judge path is `/`, then **Load sample revision**, then `/demo`, then the client quote. Sign-in is optional. The sample revision needs no account.
 
-A signed-out visitor lands on the BidGap start screen at `/`. **Load sample revision** opens `/demo`. The sample starts unpriced. **Price the Gap** matches the new lines to the saved rate card and writes the client total. **Open GC Link** opens `/quote/oak-street-rev-2`. That page shows sell prices only. A signed-out select of `unit_cost_cents` is refused with `42501`. **Reset** restores the unpriced sample snapshot and does not change saved account jobs.
+### Guest path
 
-Sign-in uses email and password. After sign-in, `/dashboard` shows overview totals, jobs, estimates, the rate card, and scope review. Scope review is a deterministic private draft of a GC note. Prices come from the saved rate card, and no live model is called. The contractor confirms the draft. Confirmed added, removed, and quantity changes can be written to that owned job. Unresolved work is shown and not written. **Sign out** ends the Amplify session and returns to `/`.
+1. A signed-out visitor lands on the BidGap start screen at `/`.
+2. **Load sample revision** opens `/demo`. The sample starts unpriced.
+3. **Price the Gap** matches the new lines to the saved rate card and writes the client total.
+4. **Open GC Link** opens `/quote/oak-street-rev-2`. That page shows sell prices only.
+5. A signed-out select of `unit_cost_cents` is refused with `42501`.
+6. **Reset** restores the unpriced sample snapshot and does not change saved account jobs.
 
-The painter page prices the revision with Postgres full-text search, then trigram `word_similarity` above the measured cutoff 0.14. Revision 1 and revision 2 sit on one aligned comparison. The quote page reads `gc_bid_view` with the publishable key and no session. **Record acknowledgement** calls `approve_shared_bid`, which updates only approval status and name for that `share_slug`. `anon` has no `UPDATE` on `bids`. **Load sample job** copies the sample onto the signed-in user. That copy is `is_demo = false`, gets a new share slug, and opens on `/b/[bidId]`.
+### Signed-in painter path
+
+1. Sign-in uses email and password.
+2. After sign-in, `/dashboard` shows overview totals, jobs, estimates, the rate card, and scope review.
+3. Scope review is a deterministic private draft of a GC note. Prices come from the saved rate card, and no live model is called.
+4. The contractor confirms the draft. Confirmed added, removed, and quantity changes can be written to that owned job. Unresolved work is shown and not written.
+5. **Load sample job** copies the sample onto the signed-in user. That copy is `is_demo = false`, gets a new share slug, and opens on `/b/[bidId]`.
+6. **Sign out** ends the Amplify session and returns to `/`.
+
+### Pricing and the client quote
+
+The painter page prices the revision with Postgres full-text search, then trigram `word_similarity` above the measured cutoff 0.14. Revision 1 and revision 2 sit on one aligned comparison. The quote page reads `gc_bid_view` with the publishable key and no session. **Record acknowledgement** calls `approve_shared_bid`, which updates only approval status and name for that `share_slug`. `anon` has no `UPDATE` on `bids`.
+
+Demo actions on `/demo` run on the server with the admin client. The public quote uses the publishable key only. Postgres row-level security stays in force for that anonymous read, and cost columns stay off `gc_bid_view`.
 
 ## Local setup
 
