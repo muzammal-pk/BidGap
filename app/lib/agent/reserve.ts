@@ -16,6 +16,7 @@ type ReserveRow = {
   account_remaining?: number;
 };
 
+// Internal reservation helper. Production requests enter through beginAnalysis.
 export async function reserveAgentRun(userId: string): Promise<Reservation> {
   if (!isReservedUser(userId)) {
     return { ok: false, code: "unavailable", message: "The analysis could not be reserved." };

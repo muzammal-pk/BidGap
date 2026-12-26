@@ -22,6 +22,8 @@ export async function loadOwnedJob(session: JobSession, bidId: string): Promise<
   if (!loaded || loaded.is_demo || loaded.owner_id !== session.userId) {
     return { ok: false, reason: "forbidden", message: "This saved bid is not on your account." };
   }
+  const card = await ownedRateCard(session, loaded.rate_card_id);
+  if (!card.ok) return card;
   const revision2 = withoutOwner(loaded);
 
   if (!revision2.previous_bid_id) {
@@ -81,6 +83,21 @@ export async function loadOwnedJob(session: JobSession, bidId: string): Promise<
       rateItems: (ratesResult.data ?? []) as RateItem[],
     },
   };
+}
+
+async function ownedRateCard(
+  session: JobSession,
+  cardId: string,
+): Promise<{ ok: true } | { ok: false; message: string; reason: "forbidden" | "unavailable" }> {
+  const cardResult = await session.client.from("rate_cards").select("id,owner_id,is_demo").eq("id", cardId).maybeSingle();
+  if (cardResult.error) {
+    return { ok: false, reason: "unavailable", message: `The rate card did not load (${cardResult.error.code}).` };
+  }
+  const card = cardResult.data as { id?: string; owner_id?: string | null; is_demo?: boolean } | null;
+  if (!card || card.is_demo || card.owner_id !== session.userId) {
+    return { ok: false, reason: "forbidden", message: "This saved bid is not on your account." };
+  }
+  return { ok: true };
 }
 
 function withoutOwner(bid: OwnedBid): BidRow {

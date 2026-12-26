@@ -1,9 +1,18 @@
-import { issueExecution, type AgentExecution } from "@/app/lib/agent/execution";
+import type { AgentExecution } from "@/app/lib/agent/execution";
 import { reserveAgentRun, type Reservation } from "@/app/lib/agent/reserve";
 import { loadOwnedJob, type JobSession } from "@/app/lib/owned-job";
 
 const BID_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const SCOPE_TEXT_LIMIT = 4000;
+
+type Binding = {
+  userId: string;
+  bidId: string;
+};
+
+const live = new WeakMap<AgentExecution, Binding>();
+
+// Internal runner. Production requests enter through beginAnalysis.
 
 export type AnalysisInput = {
   bidId: string;
@@ -23,6 +32,13 @@ export type AnalysisSuccess<T> = {
   value: T;
   usage: { userRemaining: number; accountRemaining: number };
 };
+
+export function activeExecution(value: AgentExecution | null | undefined): value is AgentExecution {
+  if (!value || typeof value !== "object") return false;
+  const bound = live.get(value);
+  if (!bound) return false;
+  return value.bidId === bound.bidId && value.session?.userId === bound.userId && Boolean(value.session?.client);
+}
 
 export async function withAgentAnalysis<T>(
   session: JobSession | null,
@@ -52,7 +68,7 @@ export async function withAgentAnalysis<T>(
   const reserved = await reserveAgentRun(session.userId);
   if (!reserved.ok) return failReservation(reserved);
 
-  const execution = issueExecution({ session, bidId, scopeText });
+  const execution = openExecution(session, bidId, scopeText);
   try {
     const value = await run(execution);
     return {
@@ -62,7 +78,23 @@ export async function withAgentAnalysis<T>(
     };
   } catch {
     return { ok: false, code: "unavailable", message: "The analysis could not be completed." };
+  } finally {
+    closeExecution(execution);
   }
+}
+
+function openExecution(session: JobSession, bidId: string, scopeText: string): AgentExecution {
+  const execution = Object.freeze({
+    session: Object.freeze({ userId: session.userId, client: session.client }),
+    bidId,
+    scopeText,
+  });
+  live.set(execution, { userId: session.userId, bidId });
+  return execution;
+}
+
+function closeExecution(execution: AgentExecution): void {
+  live.delete(execution);
 }
 
 function failReservation(reserved: Extract<Reservation, { ok: false }>): AnalysisFailure {

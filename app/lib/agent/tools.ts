@@ -1,4 +1,5 @@
-import { activeExecution, type AgentExecution } from "@/app/lib/agent/execution";
+import type { AgentExecution } from "@/app/lib/agent/execution";
+import { activeExecution } from "@/app/lib/agent/run";
 import { adminClient } from "@/app/lib/admin";
 import { RATE_COLUMNS } from "@/app/lib/bid-columns";
 import { marginPercent } from "@/app/lib/money";
@@ -144,11 +145,8 @@ export async function getRateCard(execution: AgentExecution): Promise<RateCardRe
   const loaded = await owned(execution);
   if (!loaded.ok) return loaded;
   const cardId = loaded.data.revision2.rate_card_id;
-  const card = await execution.session.client.from("rate_cards").select("id,owner_id,is_demo").eq("id", cardId).maybeSingle();
-  const row = card.data as { id?: string; owner_id?: string | null; is_demo?: boolean } | null;
-  if (card.error || !row || row.is_demo || row.owner_id !== execution.session.userId) {
-    return { ok: false, code: "forbidden", message: "This rate card is not on your account." };
-  }
+  const authorized = await authorizeRateCard(execution, cardId);
+  if (!authorized.ok) return authorized;
   const items = await execution.session.client
     .from("rate_card_items")
     .select(RATE_COLUMNS)
@@ -178,6 +176,8 @@ export async function calculatePriceImpact(execution: AgentExecution): Promise<P
   const loaded = await owned(execution);
   if (!loaded.ok) return loaded;
   const job = loaded.data;
+  const authorized = await authorizeRateCard(execution, job.revision2.rate_card_id);
+  if (!authorized.ok) return authorized;
   const current = job.lines2;
   const parsed = parseGcMessage(execution.scopeText, knownLines(job));
   const removed = new Set(parsed.filter((op) => op.kind === "remove").map((op) => op.lineKey));
@@ -199,7 +199,9 @@ export async function calculatePriceImpact(execution: AgentExecution): Promise<P
 
   for (const op of parsed) {
     if (op.kind !== "add") continue;
-    lines.push(await previewAddition(job.revision2.rate_card_id, op));
+    const added = await previewAddition(execution, job.revision2.rate_card_id, op);
+    if (!("effect" in added)) return added;
+    lines.push(added);
   }
 
   const before = sumLines(current.map(storedLine));
@@ -224,6 +226,8 @@ export async function analyzeScopeText(execution: AgentExecution): Promise<Scope
 export async function evaluateBidRisks(execution: AgentExecution): Promise<RiskResult | ToolFailure> {
   const loaded = await owned(execution);
   if (!loaded.ok) return loaded;
+  const authorized = await authorizeRateCard(execution, loaded.data.revision2.rate_card_id);
+  if (!authorized.ok) return authorized;
   const findings: RiskFinding[] = [];
   const lines = loaded.data.lines2;
   if (lines.length === 0) {
@@ -238,9 +242,10 @@ export async function evaluateBidRisks(execution: AgentExecution): Promise<RiskR
       findings.push({ code: "ambiguous_unit", message: `“${line.description}” uses a unit BidGap does not price.` });
     }
     if (line.line_sell_cents === null || line.line_cost_cents === null) {
-      const rate = await matchRate(loaded.data.revision2.rate_card_id, line.description);
+      const rate = await matchRate(execution, loaded.data.revision2.rate_card_id, line.description);
+      if (!rate.ok) return rate;
       findings.push(
-        rate
+        rate.item
           ? { code: "missing_price", message: `“${line.description}” matches a rate and is still unpriced.` }
           : { code: "unmatched_rate", message: `“${line.description}” has no matching rate and stays unpriced.` },
       );
@@ -392,22 +397,27 @@ function pricedLine(line: LineRow, effect: PriceLine["effect"], quantity: number
   };
 }
 
-async function previewAddition(cardId: string, op: Extract<GcOp, { kind: "add" }>): Promise<PriceLine> {
+async function previewAddition(
+  execution: AgentExecution,
+  cardId: string,
+  op: Extract<GcOp, { kind: "add" }>,
+): Promise<PriceLine | ToolFailure> {
   if (!validQuantity(op.quantity) || !UNITS.has(op.unit)) {
     return blankAdd(op, "unpriced");
   }
-  const rate = await matchRate(cardId, op.description);
-  if (!rate) return blankAdd(op, "unpriced");
+  const rate = await matchRate(execution, cardId, op.description);
+  if (!rate.ok) return rate;
+  if (!rate.item) return blankAdd(op, "unpriced");
   return {
     lineKey: "",
     description: op.description,
     effect: "added",
     quantity: op.quantity,
     unit: op.unit,
-    unitCostCents: rate.unit_cost_cents,
-    unitSellCents: rate.unit_sell_cents,
-    lineCostCents: lineAmount(op.quantity, rate.unit_cost_cents),
-    lineSellCents: lineAmount(op.quantity, rate.unit_sell_cents),
+    unitCostCents: rate.item.unit_cost_cents,
+    unitSellCents: rate.item.unit_sell_cents,
+    lineCostCents: lineAmount(op.quantity, rate.item.unit_cost_cents),
+    lineSellCents: lineAmount(op.quantity, rate.item.unit_sell_cents),
   };
 }
 
@@ -450,19 +460,38 @@ function validQuantity(quantity: number): boolean {
   return Number.isFinite(quantity) && quantity > 0 && quantity <= 100000;
 }
 
-async function matchRate(cardId: string, phrase: string): Promise<RateItem | null> {
-  const admin = adminClient();
-  const matched = await admin.rpc("match_scope_line", { card_id: cardId, phrase });
-  if (matched.error) return null;
+async function authorizeRateCard(execution: AgentExecution, cardId: string): Promise<{ ok: true } | ToolFailure> {
+  if (!activeExecution(execution)) {
+    return { ok: false, code: "forbidden", message: "This analysis is not active." };
+  }
+  const card = await execution.session.client.from("rate_cards").select("id,owner_id,is_demo").eq("id", cardId).maybeSingle();
+  if (card.error) return { ok: false, code: "unavailable", message: "The rate card could not be read." };
+  const row = card.data as { id?: string; owner_id?: string | null; is_demo?: boolean } | null;
+  if (!row || row.is_demo || row.owner_id !== execution.session.userId) {
+    return { ok: false, code: "forbidden", message: "This rate card is not on your account." };
+  }
+  return { ok: true };
+}
+
+async function matchRate(
+  execution: AgentExecution,
+  cardId: string,
+  phrase: string,
+): Promise<{ ok: true; item: RateItem | null } | ToolFailure> {
+  const authorized = await authorizeRateCard(execution, cardId);
+  if (!authorized.ok) return authorized;
+  const matched = await adminClient().rpc("match_scope_line", { card_id: cardId, phrase });
+  if (matched.error) return { ok: true, item: null };
   const rows = Array.isArray(matched.data) ? matched.data : matched.data ? [matched.data] : [];
   const hit = rows[0] as { rate_card_item_id?: string } | undefined;
-  if (!hit?.rate_card_item_id) return null;
-  const item = await admin
+  if (!hit?.rate_card_item_id) return { ok: true, item: null };
+  const item = await execution.session.client
     .from("rate_card_items")
     .select(RATE_COLUMNS)
     .eq("id", hit.rate_card_item_id)
     .eq("rate_card_id", cardId)
     .maybeSingle();
-  if (item.error || !item.data) return null;
-  return item.data as RateItem;
+  if (item.error) return { ok: false, code: "unavailable", message: "The rate card could not be read." };
+  if (!item.data) return { ok: true, item: null };
+  return { ok: true, item: item.data as RateItem };
 }
