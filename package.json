@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --import ./tests/register.mjs --test --test-concurrency=1 tests/agent-security.test.ts"
+    "test": "node --experimental-strip-types --import ./tests/register.mjs --test --test-concurrency=1 tests/agent-security.test.ts tests/agent-ai2.test.ts"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

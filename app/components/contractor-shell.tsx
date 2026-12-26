@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Briefcase, ClipboardList, LayoutDashboard, Menu, Paintbrush, X } from "lucide-react";
+import { Briefcase, ClipboardList, LayoutDashboard, Menu, Paintbrush, ScanSearch, X } from "lucide-react";
 import { LogoMark } from "@/app/components/logo-mark";
 import { buttonClass } from "@/app/components/design";
 
 export type ContractorNavItem = {
-  id: "overview" | "jobs" | "estimates" | "rates";
+  id: "overview" | "jobs" | "estimates" | "intelligence" | "rates";
   href: string;
   label: string;
 };
@@ -17,6 +17,7 @@ const icons = {
   overview: LayoutDashboard,
   jobs: Briefcase,
   estimates: ClipboardList,
+  intelligence: ScanSearch,
   rates: Paintbrush,
 } as const;
 
@@ -24,6 +25,7 @@ export const contractorNav: ContractorNavItem[] = [
   { id: "overview", href: "/dashboard", label: "Overview" },
   { id: "jobs", href: "/dashboard/jobs", label: "My Jobs" },
   { id: "estimates", href: "/dashboard/estimates", label: "Estimates" },
+  { id: "intelligence", href: "/dashboard/intelligence", label: "Intelligence" },
   { id: "rates", href: "/dashboard/rates", label: "Rate Card" },
 ];
 
@@ -205,6 +207,7 @@ function isCurrent(item: ContractorNavItem, pathname: string) {
   if (item.id === "overview") return pathname === "/dashboard";
   if (item.id === "jobs") return pathname === "/dashboard/jobs" || pathname.startsWith("/b/");
   if (item.id === "estimates") return pathname === "/dashboard/estimates" || pathname.startsWith("/dashboard/estimates/");
+  if (item.id === "intelligence") return pathname === "/dashboard/intelligence" || pathname.startsWith("/dashboard/intelligence/");
   if (item.id === "rates") return pathname === "/dashboard/rates" || pathname.startsWith("/dashboard/rates/");
   return pathname === item.href;
 }

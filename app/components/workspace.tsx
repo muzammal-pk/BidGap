@@ -84,14 +84,21 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
             {job.created_at ? <span className="text-sm text-muted-foreground">Created {formatCreated(job.created_at)}</span> : null}
           </div>
         </div>
-        <DemoToolbar
-          signedIn={signedIn}
-          quoteHref={quoteHref}
-          showDemoActions={mode === "demo"}
-          bidId={job.id}
-          part="all"
-          linesNeedPrice={linesNeedPrice}
-        />
+        <div className="flex flex-col items-stretch gap-3 sm:items-end">
+          {mode === "owner" ? (
+            <Link href={`/dashboard/intelligence/${job.id}`} className={buttonClass()}>
+              Open Intelligence Agent
+            </Link>
+          ) : null}
+          <DemoToolbar
+            signedIn={signedIn}
+            quoteHref={quoteHref}
+            showDemoActions={mode === "demo"}
+            bidId={job.id}
+            part="all"
+            linesNeedPrice={linesNeedPrice}
+          />
+        </div>
       </header>
 
       <KpiStrip
