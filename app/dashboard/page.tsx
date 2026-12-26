@@ -24,6 +24,7 @@ import {
   type JobRow,
 } from "@/app/dashboard/load-jobs";
 import { formatCents, marginPercent } from "@/app/lib/money";
+import { visibleAccountEmail } from "@/app/lib/guest-account";
 import { readSession } from "@/app/lib/session";
 
 export const metadata: Metadata = {
@@ -52,6 +53,15 @@ export default async function DashboardPage() {
   const recent = tips.slice(0, 6);
   const history = bids.slice(0, 8);
   const actions = pendingActions(tips);
+  const oakStreetDraft = tips.find(
+    (bid) =>
+      bid.project_name === "Oak Street" &&
+      bid.revision === 2 &&
+      bid.sell_total_cents === null &&
+      bid.status !== "priced" &&
+      bid.status !== "sent",
+  );
+  const needsPricing = tips.length > 0 && priced.length === 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -63,27 +73,20 @@ export default async function DashboardPage() {
           </h1>
           <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
             {firstVisit
-              ? "Copy the Oak Street practice job, or create an estimate. Clients never see your cost."
+              ? "Create a job, or load the sample revision. Clients never see your cost."
               : "Latest revision of each project, with quoted revenue and protected profit on this account."}
           </p>
-          {session.email ? <p className="mt-2 text-sm text-muted-foreground md:hidden">{session.email}</p> : null}
+          {visibleAccountEmail(session.email) ? (
+            <p className="mt-2 text-sm text-muted-foreground md:hidden">{visibleAccountEmail(session.email)}</p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-3">
           {firstVisit ? (
             <form action={saveRateCard}>
-              <button type="submit" className={`${buttonClass()} w-fit`}>
-                Copy Oak Street practice job
+              <button type="submit" className={`${buttonClass("secondary")} w-fit`}>
+                Load sample job
               </button>
             </form>
-          ) : null}
-          <Link href="/dashboard/estimates/new" className={`${firstVisit ? buttonClass("secondary") : buttonClass()} w-fit`}>
-            <FilePlus2 aria-hidden="true" className="size-4" />
-            Create New Job
-          </Link>
-          {firstVisit ? (
-            <Link href="/dashboard/rates" className={`${buttonClass("secondary")} w-fit`}>
-              Set up rate card
-            </Link>
           ) : (
             <Link href="/dashboard/jobs" className={`${buttonClass("secondary")} w-fit`}>
               View all jobs
@@ -98,7 +101,15 @@ export default async function DashboardPage() {
         </Alert>
       ) : (
         <>
-          {firstVisit ? <CloneNote /> : null}
+          {oakStreetDraft ? (
+            <section className="rounded-2xl border border-border bg-muted/50 px-5 py-4">
+              <p className="text-sm font-semibold text-foreground">Sample revision is ready. Price the gap.</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">Open the sample job and price only the changed lines. The shared sample stays as it is.</p>
+              <Link href={`/b/${oakStreetDraft.id}`} className={`${buttonClass()} mt-3 w-fit`}>
+                Open sample and price the gap
+              </Link>
+            </section>
+          ) : null}
           <section aria-label="Account totals" className="flex flex-col gap-4">
             <article className={cardClass("relative overflow-hidden px-5 py-5 sm:px-6")}>
               <div className="absolute inset-y-0 left-0 w-1 bg-success" aria-hidden="true" />
@@ -111,20 +122,28 @@ export default async function DashboardPage() {
                     <p className="text-sm font-medium text-muted-foreground">Financial performance</p>
                   </div>
                   <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">
-                    {priced.length === 0 ? "—" : formatCents(revenue)}
+                    {priced.length === 0 ? (needsPricing ? "Needs pricing" : "No jobs yet") : formatCents(revenue)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {priced.length === 0 ? "No priced jobs yet" : "Quoted revenue from the latest revision of each priced job"}
+                    {needsPricing
+                      ? "This job needs to be priced"
+                      : priced.length === 0
+                        ? "Quoted revenue appears after the first job is priced"
+                        : "Quoted revenue from the latest revision of each priced job"}
                   </p>
                 </div>
                 <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3 sm:min-w-[28rem]">
                   <div>
                     <dt className="text-sm text-muted-foreground">Protected net profit</dt>
-                    <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">{priced.length === 0 ? "—" : formatCents(profit)}</dd>
+                    <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
+                      {priced.length === 0 ? (needsPricing ? "Needs pricing" : "No jobs yet") : formatCents(profit)}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-sm text-muted-foreground">Average margin</dt>
-                    <dd className="mt-1 text-2xl font-semibold tabular-nums">{average === null ? "—" : `${average.toFixed(1)}%`}</dd>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                      {average === null ? (needsPricing ? "Needs pricing" : "No jobs yet") : `${average.toFixed(1)}%`}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-sm text-muted-foreground">Pending quotations</dt>
@@ -159,9 +178,7 @@ export default async function DashboardPage() {
             <div className="flex flex-col gap-6">
               <EmptyPanel
                 title="No projects yet"
-                body="Copy the Oak Street practice job, or create an estimate to start a project. Quoted prices and profit will appear here after the first job is saved."
-                actionHref="/dashboard/estimates/new"
-                actionLabel="Create New Job"
+                body="Use Create New Job in the top bar, or load the sample job. Quoted prices and profit will appear here after the first job is priced."
               />
               <FirstRunGuide />
             </div>
@@ -407,19 +424,6 @@ function EmptyPanel({
         </Link>
       ) : null}
     </section>
-  );
-}
-
-function CloneNote() {
-  return (
-    <div className="rounded-2xl border border-border bg-muted/50 px-5 py-4">
-      <p className="text-sm leading-6 text-muted-foreground">Copy the Oak Street practice job onto this account. The shared demo on the home page stays as it is.</p>
-      <form action={saveRateCard} className="mt-3">
-        <button type="submit" className={buttonClass()}>
-          Copy Oak Street practice job
-        </button>
-      </form>
-    </div>
   );
 }
 

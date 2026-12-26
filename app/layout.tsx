@@ -17,15 +17,14 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BidGap — Oak Street scope revision 2",
-  description:
-    "Riley Cho prices only the gap between the sent Oak Street bid and Northline Builders revision 2.",
+  title: "BidGap",
+  description: "Price a contractor revision. Keep your cost off the client link.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${jetbrains.variable} h-full`}>
-      <body className="min-h-full bg-slate-50 font-sans text-sm text-foreground antialiased">
+      <body className="min-h-full bg-canvas font-sans text-sm text-foreground antialiased">
         {children}
       </body>
     </html>

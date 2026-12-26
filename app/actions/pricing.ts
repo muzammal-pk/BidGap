@@ -88,7 +88,7 @@ async function currentRate(cardId: string, line: LineRecord): Promise<RateHit | 
       .maybeSingle();
     if (item.data) return { ...(item.data as Omit<RateHit, "method">), method: null };
   }
-  const matched = await admin.rpc("match_scope_line", { card_id: cardId, phrase: line.description });
+  const matched = await admin.rpc("match_scope_line", { card_id: cardId, phrase: line.description, unit: line.unit_label });
   const hit = (matched.data?.[0] ?? null) as { rate_card_item_id?: string; method?: "fts" | "trgm" } | null;
   if (!hit?.rate_card_item_id) return null;
   const item = await admin
@@ -331,7 +331,7 @@ async function refreshTotals(bid: WritableBid, lineIds: string[]): Promise<void>
 }
 
 function revalidateBid(bid: WritableBid) {
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   revalidatePath("/dashboard");
   if (bid.share_slug) revalidatePath(`/quote/${bid.share_slug}`);
 }

@@ -546,7 +546,7 @@ async function matchRate(
 ): Promise<{ ok: true; item: RateItem | null } | ToolFailure> {
   const authorized = await authorizeRateCard(execution, cardId);
   if (!authorized.ok) return authorized;
-  const matched = await adminClient().rpc("match_scope_line", { card_id: cardId, phrase });
+  const matched = await adminClient().rpc("match_scope_line", unit ? { card_id: cardId, phrase, unit } : { card_id: cardId, phrase });
   if (matched.error) return { ok: true, item: null };
   const rows = Array.isArray(matched.data) ? matched.data : matched.data ? [matched.data] : [];
   const hit = rows[0] as { rate_card_item_id?: string } | undefined;

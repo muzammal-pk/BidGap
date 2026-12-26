@@ -28,10 +28,10 @@ export function PasteMessage({ bidId, embedded = false }: { bidId: string; embed
       {open ? (
         <form id="gc-message-panel" action={action} className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-3 border-t border-border px-4 py-4"}>
           <input type="hidden" name="bidId" value={bidId} />
-          <label htmlFor="gc-message" className="text-sm font-semibold text-slate-800">
-            Oak Street sample note
+          <label htmlFor="gc-message" className="text-sm font-semibold text-foreground">
+            Sample revision note
           </label>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             This parser reads the sample note: the living-room quantity, the removed door, and the closet ceiling line. It does not read an arbitrary email.
           </p>
           <textarea

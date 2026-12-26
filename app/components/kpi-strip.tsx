@@ -32,7 +32,7 @@ export function KpiStrip({
       <div className="absolute inset-y-0 left-0 w-1 bg-success" aria-hidden="true" />
       <div className="px-6 py-6 sm:px-8 sm:py-7">
         <h2 className="text-sm font-medium text-muted-foreground">Client quotation</h2>
-        <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">{figures.priced ? formatCents(sell) : "—"}</p>
+        <p className="mt-3 text-4xl font-semibold tracking-tight text-foreground tabular-nums">{figures.priced ? formatCents(sell) : "—"}</p>
         <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground tabular-nums">{movement}</p>
       </div>
       {hideInternal ? (
@@ -42,19 +42,19 @@ export function KpiStrip({
       ) : (
         <dl className="grid border-t border-border sm:grid-cols-3">
           <div className="px-6 py-5 sm:px-8">
-            <dt className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <dt className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               <Lock aria-hidden="true" className="size-3.5" />
               Private cost
             </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{figures.priced ? formatCents(cost) : "—"}</dd>
+            <dd className="mt-2 text-xl font-semibold tabular-nums">{figures.priced ? formatCents(cost) : "—"}</dd>
           </div>
           <div className="border-t border-border px-6 py-5 sm:border-t-0 sm:border-l sm:px-8">
-            <dt className="text-sm text-muted-foreground">Estimated profit</dt>
-            <dd className="mt-1 text-xl font-semibold text-success tabular-nums">{figures.profit === null ? "—" : formatCents(figures.profit)}</dd>
+            <dt className="text-sm font-medium text-muted-foreground">Estimated profit</dt>
+            <dd className="mt-2 text-xl font-semibold text-success tabular-nums">{figures.profit === null ? "—" : formatCents(figures.profit)}</dd>
           </div>
           <div className="border-t border-border px-6 py-5 sm:border-t-0 sm:border-l sm:px-8">
-            <dt className="text-sm text-muted-foreground">Profit margin</dt>
-            <dd className="mt-1 text-xl font-semibold text-success tabular-nums">{figures.margin === null ? "—" : `${figures.margin.toFixed(1)}%`}</dd>
+            <dt className="text-sm font-medium text-muted-foreground">Profit margin</dt>
+            <dd className="mt-2 text-xl font-semibold text-success tabular-nums">{figures.margin === null ? "—" : `${figures.margin.toFixed(1)}%`}</dd>
           </div>
         </dl>
       )}
@@ -82,18 +82,18 @@ export function MarginBreakdown({
   const ready = figures.priced && figures.profit !== null && figures.margin !== null && figures.sellDelta !== null && cost !== null;
   const segments = ready
     ? [
-        { key: "cost", label: `Contractor cost ${formatCents(cost)}`, amount: Math.max(cost, 0), className: "bg-amber-600" },
+        { key: "cost", label: `Contractor cost ${formatCents(cost)}`, amount: Math.max(cost, 0), className: "bg-status-changed" },
         {
           key: "profit",
           label: `Net profit ${formatCents(figures.profit)} · ${figures.margin!.toFixed(1)}%`,
           amount: Math.max(figures.profit!, 0),
-          className: "bg-emerald-600",
+          className: "bg-success",
         },
         {
           key: "delta",
           label: `Delta gain ${signedCents(figures.sellDelta!)}`,
           amount: Math.abs(figures.sellDelta!),
-          className: "bg-blue-600",
+          className: "bg-brand",
         },
       ]
     : [];
@@ -101,15 +101,15 @@ export function MarginBreakdown({
 
   const body = (
     <>
-      {embedded ? null : <h2 className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Live margin and cost breakdown</h2>}
+      {embedded ? null : <h2 className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Live margin and cost breakdown</h2>}
       {hideInternal ? (
-        <p className="mt-3 text-sm font-semibold text-slate-800">
+        <p className="mt-3 text-sm font-semibold text-foreground">
           GC preview. Internal cost and profit are hidden, which is what a signed-out contractor can see.
         </p>
       ) : (
         <>
           <div
-            className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100"
+            className="mt-3 flex h-3 overflow-hidden rounded-full bg-muted"
             role="img"
             aria-label={ready ? segments.map((segment) => segment.label).join(". ") : "Not priced yet"}
           >
@@ -123,7 +123,7 @@ export function MarginBreakdown({
                 ))
               : null}
           </div>
-          <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold text-slate-800">
+          <ul className="mt-3 flex flex-col gap-1.5 text-sm font-semibold text-foreground">
             {ready ? (
               segments.map((segment) => (
                 <li key={segment.key} className="inline-flex items-center gap-2 font-mono">

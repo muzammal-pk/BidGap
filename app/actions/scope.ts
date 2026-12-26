@@ -64,7 +64,7 @@ export async function updateScopeLine(
   if (!saved) return { tone: "error", message: "The line was not saved." };
 
   await refreshBid(bid.id, bid.is_demo);
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   revalidatePath("/dashboard");
   if (bid.share_slug) revalidatePath(`/quote/${bid.share_slug}`);
   return {

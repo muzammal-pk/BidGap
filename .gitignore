@@ -22,6 +22,8 @@
 
 # misc
 .DS_Store
+Thumbs.db
+Desktop.ini
 *.pem
 
 # debug
@@ -29,6 +31,16 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
+
+# local agent tooling, not required to run BidGap
+.agents/
+.claude/
+.cursor/
+.kiro/
+skills-lock.json
+**/__pycache__/
+*.py[cod]
 
 # env files (can opt-in for committing if needed)
 .env*

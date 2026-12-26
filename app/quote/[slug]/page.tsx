@@ -17,8 +17,20 @@ export async function generateMetadata({
   };
 }
 
-export default async function QuotePage({ params }: { params: Promise<{ slug: string }> }) {
+function proofRequested(value: string | string[] | undefined): boolean {
+  if (Array.isArray(value)) return value.includes("1");
+  return value === "1";
+}
+
+export default async function QuotePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ proof?: string | string[] }>;
+}) {
   const { slug } = await params;
+  const query = await searchParams;
   const result = await loadQuote(slug);
-  return <QuoteScreen result={result} />;
+  return <QuoteScreen result={result} showProof={proofRequested(query.proof)} />;
 }

@@ -52,7 +52,7 @@ export async function cloneDemoForSession(): Promise<{ ok: true; bidId: string }
   ]);
 
   if (cardResult.error || !cardResult.data || itemsResult.error || bidsResult.error || linesResult.error) {
-    return { ok: false, message: "The Oak Street demo could not be copied." };
+    return { ok: false, message: "The sample job could not be loaded." };
   }
 
   const items = (itemsResult.data ?? []) as ItemRow[];
@@ -60,7 +60,7 @@ export async function cloneDemoForSession(): Promise<{ ok: true; bidId: string }
   const lines = (linesResult.data ?? []) as LineCopy[];
   const sent = bids.find((bid) => bid.id === REV1_ID);
   const incoming = bids.find((bid) => bid.id === REV2_ID);
-  if (!sent || !incoming) return { ok: false, message: "The Oak Street demo bids are missing." };
+  if (!sent || !incoming) return { ok: false, message: "The sample job is missing." };
 
   const cardId = crypto.randomUUID();
   const sentId = crypto.randomUUID();

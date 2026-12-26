@@ -22,22 +22,22 @@ export function AppShell({
     <>
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-40 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-blue-600"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-40 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-30 h-16 border-b border-border bg-card px-4 sm:px-6">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              className="inline-flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <LogoMark />
-              <span className="text-base font-bold text-slate-900">BidGap</span>
+              <span className="text-base font-bold text-foreground">BidGap</span>
             </Link>
             {project ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-slate-600">
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
                 {project}
               </span>
             ) : (
@@ -45,14 +45,14 @@ export function AppShell({
                 <Link
                   href="/"
                   aria-current={active === "workspace" ? "page" : undefined}
-                  className={active === "workspace" ? "text-slate-900" : "text-slate-500 hover:text-slate-900"}
+                  className={active === "workspace" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}
                 >
                   Workspace
                 </Link>
                 <Link
                   href={jobsHref}
                   aria-current={active === "jobs" ? "page" : undefined}
-                  className={active === "jobs" ? "text-slate-900" : "text-slate-500 hover:text-slate-900"}
+                  className={active === "jobs" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}
                 >
                   Jobs
                 </Link>

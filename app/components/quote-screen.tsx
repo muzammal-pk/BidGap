@@ -4,10 +4,11 @@ import { Badge, cardClass } from "@/app/components/design";
 import { LogoMark } from "@/app/components/logo-mark";
 import { ProofPanel } from "@/app/components/proof-panel";
 import { formatCents } from "@/app/lib/money";
-import type { QuoteBid, QuoteLine, QuoteLoad } from "@/app/lib/quote";
+import { painterWorkspaceHref, type QuoteBid, type QuoteLine, type QuoteLoad } from "@/app/lib/quote";
 
-export function QuoteScreen({ result }: { result: QuoteLoad }) {
+export function QuoteScreen({ result, showProof = false }: { result: QuoteLoad; showProof?: boolean }) {
   const slug = "slug" in result ? result.slug : null;
+  const workspaceHref = painterWorkspaceHref(result);
 
   return (
     <div className="min-h-dvh bg-canvas text-base text-foreground">
@@ -27,7 +28,7 @@ export function QuoteScreen({ result }: { result: QuoteLoad }) {
             </div>
           </div>
           <Link
-            href="/"
+            href={workspaceHref}
             className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-navy-muted underline-offset-4 hover:text-on-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring print:hidden"
           >
             Painter workspace
@@ -44,7 +45,7 @@ export function QuoteScreen({ result }: { result: QuoteLoad }) {
         ) : null}
         {result.kind === "failed" ? <Notice title="The quotation did not load" body={result.message} /> : null}
         {result.kind === "ok" ? <QuoteDocument bid={result.bid} slug={result.slug} /> : null}
-        {slug ? (
+        {slug && showProof ? (
           <div className="print:hidden">
             <p className="mb-2 text-sm text-muted-foreground">Technical check. This is not part of the quotation.</p>
             <ProofPanel slug={slug} />
@@ -160,10 +161,14 @@ function QuoteDocument({ bid, slug }: { bid: QuoteBid; slug: string }) {
               This records a name on the share link. It does not verify identity, and it is not a signed or binding approval.
             </p>
           </div>
-        ) : (
+        ) : priced ? (
           <div className="mt-3">
             <ApproveForm slug={slug} />
           </div>
+        ) : (
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+            Acknowledgement opens after this quotation is priced.
+          </p>
         )}
       </section>
     </article>

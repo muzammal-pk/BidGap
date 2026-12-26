@@ -22,12 +22,12 @@ export function HowItWorks({
   const matchOpen = openLines.length - carriedOpen;
 
   return (
-    <details className="group rounded-lg border border-border bg-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-2xl border border-border/90 bg-card shadow-[0_1px_1px_rgba(4,47,46,0.04),0_16px_32px_-24px_rgba(4,47,46,0.28)]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         How this screen works
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
       </summary>
-      <ol className="grid gap-3 border-t border-border px-3 py-3 md:grid-cols-3">
+      <ol className="grid gap-3 border-t border-border px-4 py-4 sm:px-5 md:grid-cols-3">
         <li className="text-sm">
           <p className="font-semibold text-foreground">{estimateOnly ? "1. Check the scope" : "1. Compare the revisions"}</p>
           <p className="mt-1 leading-6 text-muted-foreground">

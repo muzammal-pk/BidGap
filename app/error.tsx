@@ -1,6 +1,6 @@
 "use client";
 
-export default function WorkspaceError({
+export default function AppError({
   error,
   reset,
 }: {
@@ -8,9 +8,9 @@ export default function WorkspaceError({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 py-10">
-      <h1 className="text-2xl font-semibold">The Oak Street workspace did not load</h1>
-      <p className="mt-3">{error.message || "Something went wrong while reading the demo job."}</p>
+    <main className="mx-auto w-full max-w-5xl px-6 py-10">
+      <h1 className="text-2xl font-semibold">BidGap did not load</h1>
+      <p className="mt-3">{error.message || "Something went wrong while opening this page."}</p>
       <button
         type="button"
         onClick={reset}

@@ -9,7 +9,7 @@ export async function loadOwnerJob(bidId: string): Promise<
   await connection();
   const session = await readSession();
   if (!session) {
-    return { ok: false, signedOut: true, message: "Sign in to open this rate card." };
+    return { ok: false, signedOut: true, message: "Sign in to open this job." };
   }
   return loadOwnedJob(session, bidId);
 }

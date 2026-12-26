@@ -7,10 +7,18 @@ import { Workspace } from "@/app/components/workspace";
 import { loadOwnerJob } from "@/app/lib/owner-job";
 import { readSession } from "@/app/lib/session";
 
-export const metadata: Metadata = {
-  title: "BidGap — Saved rate card",
-  description: "A private copy of the Oak Street job on the signed-in painter’s account.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ bidId: string }>;
+}): Promise<Metadata> {
+  const { bidId } = await params;
+  const result = await loadOwnerJob(bidId);
+  return {
+    title: result.ok ? `${result.data.revision2.project_name} — Job` : "BidGap — Job",
+    description: "A private job on the signed-in painter’s account.",
+  };
+}
 
 export default async function OwnerBidPage({ params }: { params: Promise<{ bidId: string }> }) {
   const { bidId } = await params;

@@ -7,6 +7,7 @@ import { Briefcase, ClipboardList, LayoutDashboard, Menu, Paintbrush, Plus, Scan
 import { LogoMark } from "@/app/components/logo-mark";
 import { SignOutButton } from "@/app/components/sign-out-button";
 import { buttonClass } from "@/app/components/design";
+import { visibleAccountEmail } from "@/app/lib/guest-account";
 
 export type ContractorNavItem = {
   id: "overview" | "jobs" | "estimates" | "intelligence" | "rates";
@@ -97,7 +98,7 @@ export function ContractorShell({
             </div>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <p className="hidden max-w-[16rem] truncate text-sm text-muted-foreground lg:block">
-                {signedIn ? accountLabel(name, email) : "Sign in to see your jobs"}
+                {signedIn ? accountLabel(name, visibleAccountEmail(email)) : "Sign in to see your jobs"}
               </p>
               {signedIn ? <SignOutButton /> : null}
               {creating ? null : (
@@ -116,7 +117,7 @@ export function ContractorShell({
       {open ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" className="absolute inset-0 cursor-pointer bg-navy/55" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div id="contractor-nav" role="dialog" aria-modal="true" aria-label="Navigation" className="relative flex h-full w-[min(100%,18.5rem)] flex-col bg-navy text-on-navy shadow-[0_18px_48px_rgba(12,27,46,0.38)]">
+          <div id="contractor-nav" role="dialog" aria-modal="true" aria-label="Navigation" className="relative flex h-full w-[min(100%,18.5rem)] flex-col bg-navy text-on-navy shadow-[0_18px_48px_rgba(4,47,46,0.38)]">
             <SidebarBody
               nav={nav}
               pathname={pathname}
@@ -150,7 +151,8 @@ function SidebarBody({
   onNavigate?: () => void;
   onClose?: () => void;
 }) {
-  const label = accountLabel(name, email);
+  const shownEmail = visibleAccountEmail(email);
+  const label = accountLabel(name, shownEmail);
   return (
     <>
       <div className="flex h-16 items-center justify-between gap-2 px-5">
@@ -193,7 +195,7 @@ function SidebarBody({
                 current ? "bg-white/12 font-semibold text-white" : "font-medium text-navy-muted hover:bg-white/8 hover:text-white"
               }`}
             >
-              {current ? <span className="absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-emerald-400" aria-hidden="true" /> : null}
+              {current ? <span className="absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-brand-wash" aria-hidden="true" /> : null}
               <Icon aria-hidden="true" className="size-5 shrink-0" />
               {item.label}
             </Link>
@@ -207,15 +209,15 @@ function SidebarBody({
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-white">{signedIn ? label : "Signed out"}</p>
-            {email ? <p className="truncate text-[11px] text-navy-muted">{email}</p> : null}
+            {shownEmail ? <p className="truncate text-[11px] text-navy-muted">{shownEmail}</p> : null}
           </div>
         </div>
         <Link
-          href="/"
+          href="/demo"
           onClick={onNavigate}
           className="mt-2 inline-flex min-h-11 items-center px-1 text-sm font-medium text-navy-muted underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          Oak Street demo
+          Sample revision
         </Link>
         {signedIn ? <SignOutButton tone="sidebar" /> : null}
       </div>

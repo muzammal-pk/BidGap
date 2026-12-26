@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteJobButton } from "@/app/components/delete-job-button";
 import { Badge, buttonClass, cardClass } from "@/app/components/design";
 import { formatCreated, revisionLabel, statusMarks, type JobRow } from "@/app/dashboard/load-jobs";
 import { formatCents, marginPercent } from "@/app/lib/money";
@@ -122,6 +123,7 @@ function RowActions({ bid }: { bid: JobRow }) {
           Client link
         </Link>
       ) : null}
+      <DeleteJobButton bidId={bid.id} projectName={bid.project_name} />
     </div>
   );
 }

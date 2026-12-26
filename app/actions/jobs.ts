@@ -174,6 +174,47 @@ export async function createRevision(
   redirect(`/b/${nextId}`);
 }
 
+const BID_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function deleteOwnedJob(
+  _previous: DemoActionState,
+  formData: FormData,
+): Promise<DemoActionState> {
+  const session = await readSession();
+  if (!session) return { tone: "error", message: "Sign in before deleting a job." };
+
+  const bidId = String(formData.get("bidId") ?? "").trim();
+  if (!BID_ID.test(bidId)) return { tone: "error", message: "That job is not on your account." };
+
+  const owned = await session.client
+    .from("bids")
+    .select("id,project_name,is_demo,owner_id")
+    .eq("id", bidId)
+    .maybeSingle();
+  const row = owned.data as { id: string; project_name: string; is_demo: boolean; owner_id: string | null } | null;
+  if (owned.error || !row || row.is_demo || row.owner_id !== session.userId) {
+    return { tone: "error", message: "That job is not on your account." };
+  }
+
+  const removed = await session.client.rpc("delete_owned_job", { target_bid_id: bidId });
+  if (removed.error) return { tone: "error", message: "That job was not deleted." };
+  const result = (Array.isArray(removed.data) ? removed.data[0] : removed.data) as
+    | { project_name?: string; deleted_count?: number }
+    | null;
+  if (!result?.deleted_count) return { tone: "error", message: "That job was not deleted." };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/jobs");
+  revalidatePath("/dashboard/estimates");
+  revalidatePath("/dashboard/intelligence");
+  revalidatePath("/b", "layout");
+
+  if (String(formData.get("afterDelete") ?? "") === "jobs") {
+    redirect("/dashboard/jobs");
+  }
+  return { tone: "status", message: `Deleted “${row.project_name}”. The client quote for that job is gone.` };
+}
+
 type RateMode = "saved" | "sample" | "blank" | "manual";
 type DraftLine = { description: string; quantity: number; unit: string; cost: string; sell: string };
 type PreparedCard = { id: string; mode: RateMode };
@@ -308,16 +349,17 @@ async function priceDraftLine(
       lineSell: Math.round(line.quantity * unitSell),
     };
   }
-  return matchPrice(card.id, line.description, line.quantity, session);
+  return matchPrice(card.id, line.description, line.quantity, line.unit, session);
 }
 
 async function matchPrice(
   cardId: string,
   description: string,
   quantity: number,
+  unit: string,
   session: NonNullable<Awaited<ReturnType<typeof readSession>>>,
 ) {
-  const matched = await adminClient().rpc("match_scope_line", { card_id: cardId, phrase: description });
+  const matched = await adminClient().rpc("match_scope_line", { card_id: cardId, phrase: description, unit });
   const hit = (matched.data?.[0] ?? null) as { rate_card_item_id?: string; method?: "fts" | "trgm" } | null;
   if (!hit?.rate_card_item_id) {
     return { itemId: null, method: null, unitCost: null, unitSell: null, lineCost: null, lineSell: null };

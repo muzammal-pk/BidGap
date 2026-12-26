@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { anonClient } from "@/app/lib/anon";
 
+export const SAMPLE_QUOTE_SLUG = "oak-street-rev-2";
+
 export type QuoteLine = {
   line_id: string;
   description: string;
@@ -28,9 +30,10 @@ export type QuoteLoad =
   | { kind: "unavailable"; message: string }
   | { kind: "missing"; slug: string }
   | { kind: "failed"; slug: string; message: string }
-  | { kind: "ok"; slug: string; bid: QuoteBid };
+  | { kind: "ok"; slug: string; bidId: string; bid: QuoteBid };
 
 type ViewRow = QuoteLine & {
+  bid_id: string;
   project_name: string;
   client_name: string;
   revision: number;
@@ -42,7 +45,13 @@ type ViewRow = QuoteLine & {
 };
 
 const VIEW_COLUMNS =
-  "project_name,client_name,revision,status,sell_total_cents,approval_status,approver_name,approved_at,line_id,description,quantity,unit_label,unit_sell_cents,line_sell_cents,sort_order";
+  "bid_id,project_name,client_name,revision,status,sell_total_cents,approval_status,approver_name,approved_at,line_id,description,quantity,unit_label,unit_sell_cents,line_sell_cents,sort_order";
+
+export function painterWorkspaceHref(result: QuoteLoad): string {
+  if (result.kind !== "ok") return "/demo";
+  if (result.slug === SAMPLE_QUOTE_SLUG) return "/demo";
+  return `/b/${result.bidId}`;
+}
 
 export function normalizeSlug(raw: string): string {
   try {
@@ -81,6 +90,7 @@ export async function loadQuote(rawSlug: string): Promise<QuoteLoad> {
   return {
     kind: "ok",
     slug,
+    bidId: first.bid_id,
     bid: {
       project_name: first.project_name,
       client_name: first.client_name,

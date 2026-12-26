@@ -18,11 +18,11 @@ export function DeltaBadges({ lines1, lines2 }: { lines1: LineRow[]; lines2: Lin
       {zones.map((zone) => (
         <li
           key={zone.id}
-          className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1"
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1"
         >
           <span className={`size-2 shrink-0 rounded-full ${zone.swatch}`} aria-hidden="true" />
-          <span className="font-mono text-xs font-bold text-slate-900">{zone.delta}</span>
-          <span className="truncate text-xs font-semibold text-slate-700">{zone.name}</span>
+          <span className="font-mono text-xs font-bold text-foreground">{zone.delta}</span>
+          <span className="truncate text-xs font-semibold text-muted-foreground">{zone.name}</span>
         </li>
       ))}
     </ul>
@@ -31,10 +31,10 @@ export function DeltaBadges({ lines1, lines2 }: { lines1: LineRow[]; lines2: Lin
 
 function buildZones(lines1: LineRow[], lines2: LineRow[]): Zone[] {
   return [
-    zone("living", "Living room", lines1, lines2, (text) => text.includes("living room wall"), "bg-amber-500"),
-    zone("hall", "Hallway", lines1, lines2, (text) => text.startsWith("hall"), "bg-emerald-500"),
-    zone("ceiling", "Bedroom ceiling", lines1, lines2, (text) => text.includes("bdrm") || text.includes("bedroom ceil"), "bg-emerald-300"),
-    zone("door", "Front door", lines1, lines2, (text) => text.includes("door"), "bg-rose-500"),
+    zone("living", "Living room", lines1, lines2, (text) => text.includes("living room wall"), "bg-status-changed"),
+    zone("hall", "Hallway", lines1, lines2, (text) => text.startsWith("hall"), "bg-status-added"),
+    zone("ceiling", "Bedroom ceiling", lines1, lines2, (text) => text.includes("bdrm") || text.includes("bedroom ceil"), "bg-success"),
+    zone("door", "Front door", lines1, lines2, (text) => text.includes("door"), "bg-status-removed"),
   ];
 }
 

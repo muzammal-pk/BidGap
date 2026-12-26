@@ -16,8 +16,8 @@ export function RateCardEditor({ bidId, items, embedded = false }: { bidId: stri
   return (
     <section className={embedded ? "overflow-x-hidden" : `${studioCard} overflow-x-hidden`}>
       <div className={embedded ? "pb-3" : "flex flex-col gap-1 px-4 py-3"}>
-        {embedded ? null : <h2 className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Rate card studio</h2>}
-        <p className="text-sm font-semibold text-slate-800">
+        {embedded ? null : <h2 className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Rate card studio</h2>}
+        <p className="text-sm font-semibold text-foreground">
           Your private rates. Saving a rate does not change a price already on a quote.
         </p>
       </div>
@@ -41,7 +41,7 @@ export function RateCardEditor({ bidId, items, embedded = false }: { bidId: stri
 }
 
 const compactField =
-  "h-11 w-full min-w-0 rounded-md border border-border bg-card px-1.5 font-mono text-xs text-slate-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-11 w-full min-w-0 rounded-md border border-border bg-card px-1.5 font-mono text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function RateRow({
   bidId,
@@ -78,7 +78,7 @@ function RateRow({
             className={compactField}
           />
         </label>
-        <p className="inline-flex h-11 shrink-0 items-center rounded-full bg-muted px-2.5 font-mono text-xs font-bold text-slate-800">
+        <p className="inline-flex h-11 shrink-0 items-center rounded-full bg-muted px-2.5 font-mono text-xs font-bold text-foreground">
           {margin}
         </p>
       </div>

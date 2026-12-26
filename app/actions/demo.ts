@@ -63,7 +63,7 @@ async function priceGap(bidId: string): Promise<DemoActionState> {
     };
   }
 
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   revalidatePath("/dashboard");
   if (bid.share_slug) revalidatePath(`/quote/${bid.share_slug}`);
   return {
@@ -130,7 +130,7 @@ export async function addScopeLine(
     .update({ status: "incoming", sell_total_cents: null, cost_total_cents: null })
     .eq("id", bid.id);
 
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   return {
     tone: "status",
     message: `Added “${description}”. Price the gap to match it.`,
@@ -148,7 +148,7 @@ async function resetDemo(): Promise<DemoActionState> {
     return { tone: "error", message: "Reset failed. Reload the page and try again." };
   }
 
-  revalidatePath("/");
+  revalidatePath("/demo");
   revalidatePath("/quote/oak-street-rev-2");
   revalidatePath("/dashboard");
   return {

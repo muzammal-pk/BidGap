@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { ClipboardList, FilePlus2, GitBranch } from "lucide-react";
+import { ClipboardList, GitBranch } from "lucide-react";
 import { Alert, buttonClass, cardClass } from "@/app/components/design";
 import { EstimateBrowser } from "@/app/dashboard/estimates/estimate-browser";
 import { RevisionPanel } from "@/app/dashboard/job-creator";
@@ -36,10 +36,6 @@ export default async function EstimatesPage() {
             An original estimate starts a new project. A later revision copies the latest scope and its quoted prices.
           </p>
         </div>
-        <Link href="/dashboard/estimates/new" className={`${buttonClass()} w-fit`}>
-          <FilePlus2 aria-hidden="true" className="size-4" />
-          Create Estimate
-        </Link>
       </header>
 
       {error ? (

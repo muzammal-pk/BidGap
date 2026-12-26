@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { ContractorShell, contractorNav } from "@/app/components/contractor-shell";
+import { DeleteJobButton } from "@/app/components/delete-job-button";
 import { DemoToolbar } from "@/app/components/demo-toolbar";
-import { Badge, buttonClass, cardClass } from "@/app/components/design";
+import { Badge, buttonClass, cardClass, homeButtonClass } from "@/app/components/design";
 import { HowItWorks } from "@/app/components/how-it-works";
 import { KpiStrip } from "@/app/components/kpi-strip";
 import { LogoMark } from "@/app/components/logo-mark";
@@ -39,11 +40,14 @@ export function Workspace({
             <LogoMark className="size-7" />
             BidGap
           </Link>
-          <Link href="/sign-in?next=dashboard" className={buttonClass()}>
+          <Link
+            href="/sign-in?next=dashboard"
+            className={homeButtonClass()}
+          >
             Sign in
           </Link>
         </header>
-        <main id="content" className="mx-auto w-full max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+        <main id="content" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
           {body}
         </main>
       </div>
@@ -67,49 +71,55 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
   const collapseDemoPricing = mode === "demo" && !priced;
 
   return (
-    <div className={`flex flex-col ${mode === "demo" ? "gap-4" : "gap-8"}`}>
-      <header className={`flex flex-col lg:flex-row lg:items-start lg:justify-between ${mode === "demo" ? "gap-4" : "gap-6"}`}>
-        <div>
-          <Link href={signedIn ? "/dashboard/jobs" : "/"} className={`inline-flex items-center text-sm font-medium text-brand underline-offset-4 hover:underline ${mode === "demo" ? "min-h-8" : "min-h-11"}`}>
-            {signedIn ? "Back to Jobs" : "Sample job"}
-          </Link>
-          <p className="mt-2 text-[11px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">{estimate ? "Original estimate" : `Revision ${job.revision}`}</p>
-          <h1 className={`${mode === "demo" ? "mt-1" : "mt-2"} text-3xl font-semibold tracking-tight text-foreground`}>{job.project_name}</h1>
-          {mode === "demo" ? (
-            <>
-              <p className="mt-1 text-base font-medium text-foreground">Riley Cho</p>
-              <p className="mt-1 max-w-2xl text-base leading-6 text-muted-foreground">
-                She paints this house alone. Revision 2 should be priced as the gap, and her cost stays off the client link.
-              </p>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">The Oak Street demo needs no account.</p>
-              <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
-            </>
-          ) : (
-            <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {marks.map((mark) => (
-              <Badge key={mark.label} tone={mark.tone}>
-                {mark.label}
-              </Badge>
-            ))}
-            {mode !== "demo" && job.created_at ? <span className="text-sm text-muted-foreground">Created {formatCreated(job.created_at)}</span> : null}
-          </div>
-        </div>
-        <div className="flex flex-col items-stretch gap-3 sm:items-end">
-          {mode === "owner" ? (
-            <Link href={`/dashboard/intelligence/${job.id}`} className={buttonClass()}>
-              Open scope review
+    <div className={`flex flex-col ${mode === "demo" ? "gap-6" : "gap-8"}`}>
+      <header className={mode === "demo" ? "overflow-hidden rounded-[1.75rem] border border-border/90 bg-card shadow-[0_1px_1px_rgba(4,47,46,0.04),0_18px_40px_-28px_rgba(4,47,46,0.35)]" : "flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between"}>
+        <div className={mode === "demo" ? "grid lg:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)]" : "contents"}>
+          <div className={mode === "demo" ? "px-5 py-6 sm:px-8 sm:py-8" : undefined}>
+            <Link href={signedIn ? "/dashboard/jobs" : "/"} className={`inline-flex items-center text-sm font-medium text-brand underline-offset-4 hover:underline ${mode === "demo" ? "min-h-8" : "min-h-11"}`}>
+              {signedIn ? "Back to Jobs" : "Back to BidGap"}
             </Link>
-          ) : null}
-          <DemoToolbar
-            signedIn={signedIn}
-            quoteHref={quoteHref}
-            showDemoActions={mode === "demo"}
-            bidId={job.id}
-            part="all"
-            linesNeedPrice={linesNeedPrice}
-          />
+            <p className={`mt-4 text-[11px] font-medium tracking-[0.14em] uppercase ${mode === "demo" ? "text-brand" : "text-muted-foreground"}`}>{estimate ? "Original estimate" : `Revision ${job.revision}`}</p>
+            <h1 className={`${mode === "demo" ? "mt-2" : "mt-2"} text-3xl font-semibold tracking-tight text-foreground`}>{job.project_name}</h1>
+            {mode === "demo" ? (
+              <>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  Riley Cho
+                  <span aria-hidden="true"> · </span>
+                  {job.client_name}
+                </p>
+                <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
+                  Price only the change in this revision. Her cost stays off the client link.
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-base text-muted-foreground">{job.client_name}</p>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {marks.map((mark) => (
+                <Badge key={mark.label} tone={mark.tone}>
+                  {mark.label}
+                </Badge>
+              ))}
+              {mode !== "demo" && job.created_at ? <span className="text-sm text-muted-foreground">Created {formatCreated(job.created_at)}</span> : null}
+            </div>
+          </div>
+          <div className={mode === "demo" ? "flex flex-col justify-center border-t border-border bg-canvas px-5 py-6 sm:px-8 sm:py-8 lg:border-t-0 lg:border-l" : "flex flex-col items-stretch gap-3 sm:items-end"}>
+            {mode === "owner" ? (
+              <Link href={`/dashboard/intelligence/${job.id}`} className={buttonClass()}>
+                Open scope review
+              </Link>
+            ) : null}
+            <DemoToolbar
+              signedIn={signedIn}
+              quoteHref={quoteHref}
+              showDemoActions={mode === "demo"}
+              bidId={job.id}
+              part="all"
+              linesNeedPrice={linesNeedPrice}
+              appearance={mode === "demo" ? "home" : "default"}
+            />
+            {mode === "owner" ? <DeleteJobButton bidId={job.id} projectName={job.project_name} afterDelete="jobs" /> : null}
+          </div>
         </div>
       </header>
 
@@ -161,7 +171,7 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
 
       {collapseDemoPricing ? (
         <details className={`${cardClass("group")}`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             Line pricing
             <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
           </summary>
@@ -174,7 +184,7 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
       )}
 
       <details id="scope-update" className={`${cardClass("group scroll-mt-24")}`}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           {estimate ? "Add a scope line" : `Update revision ${job.revision}`}
           <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
         </summary>
@@ -185,7 +195,7 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
 
       {collapseDemoPricing ? (
         <details id="rate-card" className={`${cardClass("group scroll-mt-24")}`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 py-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             Rate card
             <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
           </summary>
@@ -214,7 +224,7 @@ function WorkspaceBody({ data, mode, signedIn }: { data: OakStreet; mode: "demo"
 }
 
 function jobMarks(job: BidRow): Array<{ tone: "draft" | "pending" | "priced" | "approved"; label: string }> {
-  if (job.approval_status === "approved") return [{ tone: "approved", label: "Approved" }];
+  if (job.approval_status === "approved" && job.status === "priced") return [{ tone: "approved", label: "Approved" }];
   if (job.status === "priced") return [{ tone: "priced", label: "Priced" }, { tone: "pending", label: "Waiting on the client" }];
   if (job.status === "incoming") return [{ tone: "draft", label: "Draft" }];
   return [{ tone: "priced", label: "Sent" }];

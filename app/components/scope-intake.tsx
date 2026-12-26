@@ -8,15 +8,15 @@ export function ScopeIntake({ bidId }: { bidId: string }) {
 
   return (
     <div>
-      <p className="text-sm text-slate-600">
-        Add a line by hand, or edit a line in the pricing list. The paste box only understands the Oak Street sample note.
+      <p className="text-sm text-muted-foreground">
+        Add a line by hand, or edit a line in the pricing list. The paste box only understands the sample revision note.
       </p>
       <div role="tablist" aria-label="How to update the scope" className="mt-3 inline-flex flex-wrap rounded-lg border border-border bg-muted p-1">
         <Tab selected={mode === "line"} onClick={() => setMode("line")}>
           Quick Add Line
         </Tab>
         <Tab selected={mode === "paste"} onClick={() => setMode("paste")}>
-          Oak Street sample note
+          Sample revision note
         </Tab>
       </div>
       <div className="mt-3">

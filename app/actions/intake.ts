@@ -150,7 +150,7 @@ function uniqueLines(lines: LineRef[]): KnownLine[] {
 }
 
 function refreshBid(bid: WritableBid) {
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   revalidatePath("/dashboard");
   if (bid.share_slug) revalidatePath(`/quote/${bid.share_slug}`);
 }

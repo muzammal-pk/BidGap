@@ -1,16 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveRateCard } from "@/app/actions/account";
 import { buttonClass, inputClass } from "@/app/components/design";
 import { browserBackend } from "@/app/lib/browser-backend";
 
-export function SignInForm({ next, initialError }: { next: string; initialError: string }) {
+export function SignInForm({
+  next,
+  initialError,
+  initialMode = "in",
+}: {
+  next: string;
+  initialError: string;
+  initialMode?: "in" | "up";
+}) {
   const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up">(initialMode);
   const [error, setError] = useState(initialError);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    document.title = mode === "up" ? "BidGap — Create account" : "BidGap — Sign in";
+  }, [mode]);
 
   async function submit(formData: FormData) {
     setError("");

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { FilePlus2, ScanSearch } from "lucide-react";
+import { ScanSearch } from "lucide-react";
 import { Alert, Badge, buttonClass, cardClass } from "@/app/components/design";
 import { formatCreated, loadAccountJobs, revisionLabel, statusMarks, type JobRow } from "@/app/dashboard/load-jobs";
 import { formatCents } from "@/app/lib/money";
@@ -31,10 +31,6 @@ export default async function IntelligenceIndexPage() {
             Paste a GC scope-change note against a saved job. BidGap compares the note with the current revision, flags unresolved work, and prepares a private draft. Prices come from the saved rate card. No live model is called. You confirm which changes to write.
           </p>
         </div>
-        <Link href="/dashboard/estimates/new" className={`${buttonClass("secondary")} w-fit`}>
-          <FilePlus2 aria-hidden="true" className="size-4" />
-          Create New Job
-        </Link>
       </header>
 
       {error ? (

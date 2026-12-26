@@ -34,7 +34,7 @@ export async function saveRateItem(
     if (!created) return { tone: "error", message: "That task was not added." };
   }
 
-  revalidatePath(bid.is_demo ? "/" : `/b/${bid.id}`);
+  revalidatePath(bid.is_demo ? "/demo" : `/b/${bid.id}`);
   return { tone: "status", message: `Saved “${task}”. Quoted lines keep their prices until you reprice them.` };
 }
 

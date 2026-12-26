@@ -18,15 +18,23 @@ export async function approveQuote(
   }
 
   const admin = adminClient();
+  const current = await admin.from("bids").select("id,is_demo,status,sell_total_cents").eq("share_slug", slug).maybeSingle();
+  if (current.error || !current.data) {
+    return { tone: "error", message: "This revision could not be approved from that link." };
+  }
+  if (current.data.status !== "priced" || current.data.sell_total_cents === null) {
+    return { tone: "error", message: "This quotation is not priced yet." };
+  }
+
   const result = await admin.rpc("approve_shared_bid", { target_slug: slug, approver });
   if (result.error) {
     return { tone: "error", message: "This revision could not be approved from that link." };
   }
 
-  const bid = await admin.from("bids").select("id,is_demo").eq("share_slug", slug).maybeSingle();
+  const bid = current;
   revalidatePath(`/quote/${slug}`);
   revalidatePath("/dashboard");
-  if (bid.data?.is_demo) revalidatePath("/");
+  if (bid.data?.is_demo) revalidatePath("/demo");
   else if (bid.data?.id) revalidatePath(`/b/${bid.data.id}`);
 
   return {

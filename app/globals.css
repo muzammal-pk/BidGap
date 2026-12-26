@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bidgap-primary: #2563eb;
+  --bidgap-primary: #0f766e;
   --bidgap-on-primary: #ffffff;
-  --bidgap-accent: #ea580c;
-  --bidgap-on-accent: #000000;
-  --bidgap-background: #eef2f6;
-  --bidgap-foreground: #122033;
+  --bidgap-accent: #0f766e;
+  --bidgap-on-accent: #ffffff;
+  --bidgap-background: #f4faf8;
+  --bidgap-foreground: #134e4a;
   --bidgap-card: #ffffff;
-  --bidgap-card-foreground: #1e293b;
-  --bidgap-muted: #e9eff8;
-  --bidgap-muted-foreground: #475569;
-  --bidgap-border: #e2e8f0;
+  --bidgap-card-foreground: #134e4a;
+  --bidgap-muted: #e7f3f0;
+  --bidgap-muted-foreground: #3f5c58;
+  --bidgap-border: #d5e8e3;
   --bidgap-destructive: #dc2626;
   --bidgap-on-destructive: #ffffff;
-  --bidgap-ring: #2563eb;
+  --bidgap-ring: #0f766e;
   --bidgap-badge-added-bg: #ecfdf3;
   --bidgap-badge-added-fg: #166534;
   --bidgap-badge-changed-bg: #fff7ed;
@@ -23,25 +23,26 @@
   --bidgap-badge-unchanged-fg: #334155;
   --bidgap-badge-removed-bg: #fef2f2;
   --bidgap-badge-removed-fg: #991b1b;
-  --bidgap-nav: #0f172a;
-  --bidgap-on-nav: #f8fafc;
-  --bidgap-nav-muted: #cbd5e1;
+  --bidgap-nav: #042f2e;
+  --bidgap-on-nav: #f4faf8;
+  --bidgap-nav-muted: #b7d4ce;
   --bidgap-nav-danger: #fecaca;
   --bidgap-status-added: #059669;
   --bidgap-status-changed: #d97706;
   --bidgap-status-removed: #e11d48;
-  --bidgap-brand: #1e3a8a;
-  --bidgap-brand-strong: #172554;
-  --bidgap-navy: #0c1b2e;
-  --bidgap-on-navy: #f8fafc;
-  --bidgap-navy-muted: #b7c4d4;
+  --bidgap-brand: #0f766e;
+  --bidgap-brand-strong: #115e59;
+  --bidgap-brand-wash: #ecfdf8;
+  --bidgap-navy: #042f2e;
+  --bidgap-on-navy: #f4faf8;
+  --bidgap-navy-muted: #b7d4ce;
   --bidgap-success: #047857;
   --bidgap-success-bg: #ecfdf5;
   --bidgap-warning-fg: #9a3412;
   --bidgap-warning-bg: #fff7ed;
   --bidgap-danger-fg: #991b1b;
   --bidgap-danger-bg: #fef2f2;
-  --bidgap-canvas: #f3f6f9;
+  --bidgap-canvas: #f4faf8;
   --bidgap-sidebar-line: rgba(255, 255, 255, 0.08);
 }
 
@@ -79,6 +80,7 @@
   --color-status-removed: var(--bidgap-status-removed);
   --color-brand: var(--bidgap-brand);
   --color-brand-strong: var(--bidgap-brand-strong);
+  --color-brand-wash: var(--bidgap-brand-wash);
   --color-navy: var(--bidgap-navy);
   --color-on-navy: var(--bidgap-on-navy);
   --color-navy-muted: var(--bidgap-navy-muted);
