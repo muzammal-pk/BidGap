@@ -1,44 +1,51 @@
 # BidGap
 
-Riley Cho paints houses alone. When Northline Builders sends Oak Street revision 2, she should price only the gap: the hall that was added, the bedroom ceiling written as “Bdrm ceil refresh,” the living room that grew from 420 to 480 square feet, and the front door that disappeared. BidGap does that on one screen, then opens a client quote that cannot see her cost.
+BidGap helps a one-person painting contractor price a revised job without reprinting the whole house. When a general contractor sends a new scope, BidGap shows what changed, prices the gap, and opens a client quote that shows the total only. Cost and profit stay on the painter’s account.
 
-Category: `#commercial-potential`.
+Live app: [https://bidgap.amplify.app](https://bidgap.amplify.app)  
+Demo video: [https://youtu.be/SE3-By3BIes](https://youtu.be/SE3-By3BIes)  
+Category: `#commercial-potential`
 
-## Problem
+## The problem
 
-A one-person painter keeps unit cost and unit sell in her head. A general contractor’s revision arrives as messy sentences, not as rate-card keys. Repricing the whole house hides the delta. Emailing a spreadsheet shows the cost she needed to stay private.
+A painter keeps two rates for every task: what the work costs her, and what she charges. A contractor revision usually arrives as ordinary sentences, not as the names on her rate card. If she rebuilds the entire bid, the conversation turns to work that did not change. If she emails the spreadsheet, she exposes the cost she uses to decide whether the job is worth taking.
 
-## How it works
+BidGap treats the revision as a gap. Unchanged work stays quiet. Changed work is visible. The contractor receives a quotation.
 
-The public judge path is `/`, then **Load sample revision**, then `/demo`, then the client quote. Sign-in is optional. The sample revision needs no account.
+## What the app does
 
-### Guest path
+The public sample needs no account. A visitor can open the Oak Street revision, see the changed lines, price the gap, and open the client quote.
 
-1. A signed-out visitor lands on the BidGap start screen at `/`.
-2. **Load sample revision** opens `/demo`. The sample starts unpriced.
-3. **Price the Gap** matches the new lines to the saved rate card and writes the client total.
-4. **Open GC Link** opens `/quote/oak-street-rev-2`. That page shows sell prices only.
-5. A signed-out select of `unit_cost_cents` is refused with `42501`.
-6. **Reset** restores the unpriced sample snapshot and does not change saved account jobs.
+A painter can also sign in, or continue as a guest, and run a private job:
 
-### Signed-in painter path
+- Create an estimate from project details, scope, and her own rates
+- Save the original quote
+- Open a later revision when the builder changes the work
+- See the new client total, private cost, and profit
+- Share a client link that hides cost
 
-1. Sign-in uses email and password.
-2. After sign-in, `/dashboard` shows overview totals, jobs, estimates, the rate card, and scope review.
-3. Scope review is a deterministic private draft of a GC note. Prices come from the saved rate card, and no live model is called.
-4. The contractor confirms the draft. Confirmed added, removed, and quantity changes can be written to that owned job. Unresolved work is shown and not written.
-5. **Load sample job** copies the sample onto the signed-in user. That copy is `is_demo = false`, gets a new share slug, and opens on `/b/[bidId]`.
-6. **Sign out** ends the Amplify session and returns to `/`.
+Scope review can draft a contractor note against the saved rate card. Confirmed added, removed, and quantity changes can be written to an owned job. Unresolved work stays unresolved. The review does not call a live model.
 
-### Pricing and the client quote
+## How pricing and privacy work
 
-The painter page prices the revision with Postgres full-text search, then trigram `word_similarity` above the measured cutoff 0.14. Revision 1 and revision 2 sit on one aligned comparison. The quote page reads `gc_bid_view` with the publishable key and no session. **Record acknowledgement** calls `approve_shared_bid`, which updates only approval status and name for that `share_slug`. `anon` has no `UPDATE` on `bids`.
+Carried lines keep the price already quoted. New lines are matched to the rate card with Postgres full-text search, then a spelling match when full-text search finds nothing. A line with no safe match stays unpriced.
 
-Demo actions on `/demo` run on the server with the admin client. The public quote uses the publishable key only. Postgres row-level security stays in force for that anonymous read, and cost columns stay off `gc_bid_view`.
+The painter page can read cost because the signed-in owner is allowed to see her own rows. The client quote reads a public view with the publishable key and no session. Cost columns are not granted to that public role. A signed-out request for a cost column is refused by Postgres.
+
+Sample pricing, sample reset, and quote acknowledgement run on the server. The public role cannot update those rows directly.
+
+## Stack
+
+- Next.js and TypeScript
+- AWS Amplify Gen 3 hosting, Auth, managed Postgres, and the Data API
+- Row-level security and column grants
+- SQL migrations in `migrations/`
+
+The app is designed for the Amplify Gen 3 Basic plan. It does not use S3, a live model, or a paid third-party API.
 
 ## Local setup
 
-Requirements: Node.js 22 or newer, Docker running, and the AWS CLI with `aws amplifygen3`.
+Requirements: Node.js 22 or newer, Docker, and the AWS CLI with `aws amplifygen3`.
 
 ```bash
 npm ci
@@ -46,9 +53,11 @@ aws amplifygen3 local init --type fullstack
 aws amplifygen3 local run
 ```
 
-`local init` is a one-time step for a new checkout. `local run` starts Postgres, Auth, applies pending migrations, and starts the Next.js dev server. It injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Open http://localhost:3000. Leave `BIDGAP_AGENT_PROVIDER` unset, or set it to `mock`. Do not put a service-role credential in the browser. Copy `.env.example` only as a reminder of the two backend names. Real values stay uncommitted.
+`local init` is a one-time step for a new checkout. `local run` starts Postgres and Auth, applies pending migrations, and starts the Next.js dev server. It injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Open [http://localhost:3000](http://localhost:3000).
 
-Useful local checks:
+Leave `BIDGAP_AGENT_PROVIDER` unset, or set it to `mock`. Do not put a service-role credential in the browser. `.env.example` lists the two backend names only. Real values stay uncommitted.
+
+Useful checks:
 
 ```bash
 npx tsc --noEmit
@@ -56,12 +65,18 @@ npm run lint
 npm run build
 ```
 
-`npm test` needs the local backend. The local analysis cap is 40 runs per user and 400 runs per account each UTC day.
+`npm test` needs the local backend.
 
-## Live URL
+## Repository layout
 
-Placeholder until a preview deploy is approved: `https://<branch>.<appId>.amplifygen3app.com`
+| Path | Purpose |
+|---|---|
+| `app/` | Pages, dashboard, quote, and server actions |
+| `migrations/` | Schema, grants, policies, and pricing functions |
+| `amplify.jsonc` | Amplify Gen 3 app configuration |
+| `ARCHITECTURE.md` | Data model, grants, and request paths |
+| `LICENSE` | MIT license |
 
-## Screenshots
+## License
 
-Builder Center toolkit screenshot, captured by the entrant after the app is linked: `docs/toolkit-screenshot.png` (not in this repo yet).
+MIT. See [LICENSE](LICENSE).
